@@ -70,6 +70,8 @@ builder.Services.AddScoped<VisualTranslationService>();
 builder.Services.AddSingleton<OsmTripMapRepository>();
 builder.Services.AddScoped<TripPlannerService>();
 builder.Services.AddScoped<TripSyncRepository>();
+builder.Services.AddScoped<PassportCatalogService>();
+builder.Services.AddScoped<PassportRepository>();
 
 builder.Services.AddRateLimiter(options =>
 {

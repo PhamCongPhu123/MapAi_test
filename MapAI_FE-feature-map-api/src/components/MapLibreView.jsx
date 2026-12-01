@@ -339,7 +339,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
     const loadingId = addToast("Đang xác định vị trí của bạn...", "loading", Infinity);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        const { longitude, latitude } = position.coords;
+        const { longitude, latitude, accuracy } = position.coords;
         removeToast(loadingId);
         if (!map.current) return;
         
@@ -356,7 +356,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
         setIsUserLocating(true);
         sessionStorage.setItem('user_location', JSON.stringify(locData));
         
-        if (onLocationFound) onLocationFound(locData);
+        if (onLocationFound) onLocationFound({ ...locData, accuracy, timestamp: position.timestamp });
         if (forceUpdateInitialOrigin) setInitialOrigin(locData);
 
         addToast("Đã định vị thành công!", "success");

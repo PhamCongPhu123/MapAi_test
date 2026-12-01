@@ -92,5 +92,13 @@ Mở biểu tượng **Quét dịch** trên thanh điều hướng hoặc truy c
 - **Web/PWA** — webcam cần HTTPS hoặc localhost và quyền camera. Có thể chọn ảnh từ tệp trên thiết bị. PWA cần mở khi có mạng để lưu tài nguyên ứng dụng. IndexedDB giữ bản dịch và ảnh thu nhỏ của 20 lượt gần nhất. Mở **Lịch sử đã quét** để xem lại khi ngoại tuyến. Phát âm ngoại tuyến cần giọng đọc tương ứng đã cài trên thiết bị.
 - **Capacitor** — build rồi chạy `npx cap sync` để cập nhật Camera và Text-to-Speech trong dự án Android/iOS. Trên iOS, khai báo mục đích `NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription` và `NSPhotoLibraryAddUsageDescription` trong `Info.plist` theo yêu cầu của plugin Camera. Khi dùng camera hệ thống, điều khiển đèn nằm trong giao diện camera của thiết bị.
 
+### Hộ chiếu check-in Đà Nẵng
+
+Mở **Hộ chiếu** trên thanh điều hướng hoặc vào `/travel-passport`. Đăng nhập và mở hộ chiếu khi có Internet để tải các điểm check-in từ danh mục MapAI. Chọn **Dùng vị trí của tôi**, sau đó bấm **Đóng dấu Check-in** ở điểm đủ điều kiện. Ứng dụng kiểm tra lại GPS ngay khi đóng dấu. Phạm vi là 150 m và độ chính xác báo về từ thiết bị phải trong 75 m.
+
+- **Ngoại tuyến** — IndexedDB lưu danh mục, con dấu và huy hiệu theo tài khoản trên thiết bị. Huy hiệu mở khi đạt 5 dấu Ẩm thực, 3 dấu Biển đảo hoặc 3 dấu Văn hóa. Bản PWA cần được mở một lần khi có mạng để tải tài nguyên ứng dụng. Định vị Web cần HTTPS hoặc localhost và quyền vị trí.
+- **Supabase** — áp dụng [migration tạo bảng hộ chiếu](../MapAI_BE-main/supabase/migrations/202612010002_user_passports.sql) vào cơ sở dữ liệu của MapAI. API xác thực phiên đăng nhập, hợp nhất một con dấu cho mỗi địa điểm và cập nhật huy hiệu. Ứng dụng tự gửi và nhận lại dữ liệu khi có mạng. Gói đồng bộ chứa ID địa điểm và thời gian check-in, còn tọa độ GPS chỉ được xử lý trên thiết bị.
+- **Capacitor** — chạy `npx cap sync` sau khi build. Trên Android, khai báo `ACCESS_COARSE_LOCATION` và `ACCESS_FINE_LOCATION` trong `AndroidManifest.xml`. Trên iOS, điền `NSLocationWhenInUseUsageDescription` và `NSLocationAlwaysAndWhenInUseUsageDescription` trong `Info.plist` theo yêu cầu của plugin Geolocation. Tính năng định vị hoạt động khi người dùng tương tác trong ứng dụng.
+
 ---
 *© 2026 MapAI Team - Khám phá Đà Nẵng theo cách của bạn.*

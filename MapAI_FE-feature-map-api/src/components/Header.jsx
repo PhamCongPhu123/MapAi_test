@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { OFFLINE_TOOLKIT_PATH } from '../features/offline-toolkit/config'
 import { TRIP_PLANNER_PATH } from '../features/trip-planner/config'
 import { VISUAL_TRANSLATOR_PATH } from '../features/visual-translator/config'
+import { TRAVEL_PASSPORT_PATH } from '../features/travel-passport/config'
 
 import { 
   Map, 
@@ -11,6 +12,7 @@ import {
   LogIn, 
   Search, 
   Bell, 
+  BookOpen,
   Compass,
   CalendarDays,
   ScanText,
@@ -46,7 +48,7 @@ const Header = () => {
     <motion.header 
       initial={{ y: -50, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      className="fixed top-0 w-full z-50 bg-slate-950/60 backdrop-blur-2xl border-b border-white/5 px-4 md:px-10 h-16 flex justify-between items-center transition-all duration-300"
+      className="fixed top-0 w-full z-50 bg-slate-950/60 backdrop-blur-2xl border-b border-white/5 px-2 sm:px-4 xl:px-8 h-16 flex justify-between items-center transition-all duration-300"
     >
       {/* Left: Logo & Brand */}
       <div className="flex items-center gap-8">
@@ -60,7 +62,7 @@ const Header = () => {
           >
             <Map className="text-white w-5 h-5" />
           </motion.div>
-          <div className="flex flex-col">
+          <div className="hidden min-[400px]:flex flex-col">
             <div className="flex items-center gap-1.5">
               <span className="text-lg font-black tracking-tighter text-white group-hover/logo:text-blue-400 transition-colors">
                 MapAI
@@ -109,7 +111,16 @@ const Header = () => {
       </div>
 
       {/* Right: Actions */}
-      <div className="flex items-center gap-2 sm:gap-3 md:gap-5">
+      <div className="flex items-center gap-1 sm:gap-2 xl:gap-3">
+        <Link
+          to={TRAVEL_PASSPORT_PATH}
+          aria-label="Mở hộ chiếu khám phá"
+          title="Hộ chiếu"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-amber-300/40 bg-amber-500/15 px-2 sm:px-2.5 text-[12px] font-bold text-amber-100 transition-colors hover:bg-amber-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+        >
+          <BookOpen size={18} aria-hidden="true" />
+          <span className="hidden 2xl:inline">Hộ chiếu</span>
+        </Link>
         <Link
           to={VISUAL_TRANSLATOR_PATH}
           aria-label="Quét dịch thực đơn và biển báo"
@@ -127,7 +138,7 @@ const Header = () => {
           <ShieldPlus size={17} aria-hidden="true" />
           <span className="hidden min-[360px]:inline">SOS</span>
         </Link>
-        <div className="hidden md:flex items-center gap-2 border-r border-white/5 pr-5">
+        <div className="hidden min-[1440px]:flex items-center gap-2 border-r border-white/5 pr-5">
           <button className="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center text-slate-400 hover:text-white transition-all">
             <Search size={16} />
           </button>

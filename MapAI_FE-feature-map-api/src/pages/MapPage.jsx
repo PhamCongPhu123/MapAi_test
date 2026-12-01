@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { lazy, Suspense, useState, useRef, useEffect, useCallback } from 'react';
 import { ArrowLeft, Send, User, Sparkles, Search, ChevronRight, ChevronLeft, MessageSquare, Navigation, MapPin, Globe, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -8,6 +8,8 @@ import SearchSuggestions from '../components/SearchSuggestions';
 import { askMapAI } from '../services/aiService';
 import { searchNearbyPlaces, searchCityWidePlaces } from '../services/mapServices';
 import { useToast } from '../hooks/useToast';
+
+const NearbyPassport = lazy(() => import('../features/travel-passport/NearbyPassport'));
 
 const MapPage = () => {
   const navigate = useNavigate();
@@ -20,6 +22,7 @@ const MapPage = () => {
   const [isSearchingNearby, setIsSearchingNearby] = useState(false);
   const [hasNearbyResults, setHasNearbyResults] = useState(false);
   const [pendingNearbySearch, setPendingNearbySearch] = useState(null);
+  const [passportFix, setPassportFix] = useState(null);
   const chatEndRef = useRef(null);
   const mapRef = useRef(null);
 
@@ -53,6 +56,7 @@ const MapPage = () => {
 
   // Callback khi vị trí được xác định từ MapLibreView
   const handleLocationFound = useCallback((locData) => {
+    setPassportFix(locData);
     if (pendingNearbySearch) {
       executeNearbySearch(pendingNearbySearch, locData.lat, locData.lng);
     }
@@ -359,6 +363,11 @@ const MapPage = () => {
           setIsNavigating={setIsNavigating} 
           onLocationFound={handleLocationFound}
         />
+        {passportFix && !isDirectionsMode && !isNavigating && (
+          <Suspense fallback={null}>
+            <NearbyPassport key={passportFix.timestamp} fix={passportFix} />
+          </Suspense>
+        )}
         <div className="absolute inset-0 pointer-events-none shadow-[inset_0_0_100px_rgba(0,0,0,0.8)]"></div>
       </motion.div>
 

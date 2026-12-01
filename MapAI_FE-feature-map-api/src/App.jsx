@@ -15,7 +15,10 @@ import ProtectedRoute from './components/ProtectedRoute'
 import { OFFLINE_TOOLKIT_PATH } from './features/offline-toolkit/config'
 import { TRIP_PLANNER_PATH } from './features/trip-planner/config'
 import { VISUAL_TRANSLATOR_PATH } from './features/visual-translator/config'
+import { TRAVEL_PASSPORT_PATH } from './features/travel-passport/config'
 import { useAuth } from './hooks/useAuth'
+import { useLocalAccountId } from './hooks/useLocalAccountId'
+import { getLanguage, translate } from './i18n/language'
 
 // Admin Pages
 import AdminLayout from './pages/Admin/AdminLayout'
@@ -29,9 +32,12 @@ const OfflineToolkit = lazy(() => import('./pages/OfflineToolkit'))
 const TripPlanner = lazy(() => import('./pages/TripPlanner'))
 const TripSync = lazy(() => import('./features/trip-planner/TripSync'))
 const VisualTranslator = lazy(() => import('./pages/VisualTranslator'))
+const TravelPassport = lazy(() => import('./pages/TravelPassport'))
+const PassportSync = lazy(() => import('./features/travel-passport/PassportSync'))
 
 function App() {
   const { user } = useAuth();
+  const passportOwner = useLocalAccountId();
 
   // Helper to get redirect path based on role
   const getHomeRedirect = () => {
@@ -41,6 +47,12 @@ function App() {
 
   return <>
     <Routes>
+      <Route path={TRAVEL_PASSPORT_PATH} element={
+        <Suspense fallback={<p className="p-6" role="status" lang={getLanguage()}>{translate('Đang mở hộ chiếu…')}</p>}>
+          <TravelPassport />
+        </Suspense>
+      } />
+
       <Route path={VISUAL_TRANSLATOR_PATH} element={
         <Suspense fallback={<p className="p-6" role="status">Đang mở quét dịch…</p>}>
           <VisualTranslator />
@@ -103,6 +115,9 @@ function App() {
     </Routes>
     {user?.id && (
       <Suspense fallback={null}><TripSync ownerId={user.id} /></Suspense>
+    )}
+    {passportOwner && (
+      <Suspense fallback={null}><PassportSync ownerId={passportOwner} /></Suspense>
     )}
   </>
 }
