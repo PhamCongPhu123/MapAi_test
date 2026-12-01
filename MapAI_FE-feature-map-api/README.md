@@ -86,23 +86,20 @@ Gói hiện có 28 địa điểm tuyển chọn và đường bộ khu vực tr
 
 ### Luồng online hiện có
 
-1. **Cài đặt dependencies**:
-   ```bash
-   npm ci
-   ```
+Khởi động PostgreSQL và API .NET theo [hướng dẫn chạy dự án ở thư mục gốc](../README.md#chạy-đầy-đủ-trên-web). Với profile `http` mặc định, tạo `.env.local` trong thư mục hiện tại.
 
-2. **Cấu hình môi trường**:
-   Tạo file `.env` dựa trên các biến cần thiết (VITE_API_BASE_URL, VITE_MAPTILER_KEY...).
+```dotenv
+VITE_API_BASE_URL=http://localhost:5281/api/v1
+```
 
-3. **Chạy Development**:
-   ```bash
-   npm run dev
-   ```
+Bản đồ dùng OpenFreeMap. Tùy chọn `VITE_GOOGLE_CLIENT_ID` dùng để bật nút đăng nhập Google trên web.
 
-4. **Build Production**:
-   ```bash
-   npm run build
-   ```
+```bash
+npm ci
+npm run dev -- --port 5173 --strictPort
+```
+
+Mở [localhost:5173](http://localhost:5173). Dùng `npm run build` để tạo bản web trong `dist/`.
 
 ### Ngôn ngữ giao diện
 
