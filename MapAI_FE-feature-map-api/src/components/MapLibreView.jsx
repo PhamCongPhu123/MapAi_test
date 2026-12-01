@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n';
 import React, { useEffect, useRef, useState, useCallback, useImperativeHandle, useLayoutEffect } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -53,6 +54,7 @@ function BasemapSelector({ value, providers, onSelect }) {
 }
 
 const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigating, setIsNavigating, onLocationFound, mapService, mode, localData }) => {
+  const { t } = useI18n();
   const { user } = useAuth();
   const { owner } = useSyncStatus();
   const session = useRef({ mode, localData });
@@ -784,7 +786,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
         {!mapWarning && <BasemapSelector value={mapProvider?.id} providers={basemapProviders()} onSelect={id => basemap.current?.select(id)} />}
       </div>
       {isPickingOrigin && <div role="status" className="absolute top-48 left-4 z-[110] rounded-2xl border border-blue-400/30 bg-slate-950/95 p-4 text-sm text-white">
-        Chạm bản đồ để chọn điểm xuất phát <button className="ml-3 text-blue-300" onClick={() => { originPicking.current = false; setIsPickingOrigin(false); setIsDirectionsMode(true); }}>Hủy</button>
+        Chạm bản đồ để chọn điểm xuất phát <button className="ml-3 text-blue-300" onClick={() => { originPicking.current = false; setIsPickingOrigin(false); setIsDirectionsMode(true); }}>{t("Hủy")}</button>
       </div>}
       <LocationRequestPopup 
         isOpen={showLocationPopup}

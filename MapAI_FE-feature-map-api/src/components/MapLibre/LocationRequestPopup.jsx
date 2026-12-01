@@ -1,8 +1,10 @@
+import { useI18n } from '../../i18n/useI18n'
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MapPin, Navigation, X } from 'lucide-react';
 
 const LocationRequestPopup = ({ isOpen, onConfirm, onCancel }) => {
+  const { t } = useI18n()
   return (
     <AnimatePresence>
       {isOpen && (
@@ -28,29 +30,21 @@ const LocationRequestPopup = ({ isOpen, onConfirm, onCancel }) => {
                 <Navigation size={32} className="text-blue-500 animate-pulse" />
               </div>
 
-              <h3 className="text-xl font-black text-white text-center mb-3 uppercase tracking-tight">
-                Bật định vị của bạn?
-              </h3>
+              <h3 className="text-xl font-black text-white text-center mb-3 uppercase tracking-tight">{t("Bật định vị của bạn?")} </h3>
               
-              <p className="text-white/50 text-center text-sm leading-relaxed mb-8">
-                MapAI cần quyền truy cập vị trí của bạn để thiết lập điểm xuất phát tự động và cung cấp chỉ đường chính xác nhất.
-              </p>
+              <p className="text-white/50 text-center text-sm leading-relaxed mb-8">{t("MapAI cần quyền truy cập vị trí của bạn để thiết lập điểm xuất phát tự động và cung cấp chỉ đường chính xác nhất.")} </p>
 
               <div className="flex flex-col gap-3">
                 <button
                   onClick={onConfirm}
                   className="w-full py-4 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs uppercase tracking-[0.2em] rounded-2xl shadow-lg shadow-blue-600/20 transition-all active:scale-95 flex items-center justify-center gap-2"
                 >
-                  <MapPin size={16} />
-                  Bật định vị ngay
-                </button>
+                  <MapPin size={16} />{t("Bật định vị ngay")} </button>
                 
                 <button
                   onClick={onCancel}
                   className="w-full py-4 bg-white/5 hover:bg-white/10 text-white/50 hover:text-white font-bold text-xs uppercase tracking-widest rounded-2xl transition-all"
-                >
-                  Để tôi tự nhập
-                </button>
+                >{t("Để tôi tự nhập")} </button>
               </div>
             </div>
 

@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n';
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 
 export default function ForgotPassword() {
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSent, setIsSent] = useState(false);
@@ -63,7 +65,7 @@ export default function ForgotPassword() {
           className="w-full max-w-[430px]"
         >
           <div className="text-center mb-6">
-            <h1 className="text-2xl font-black text-white mb-1.5 tracking-tight">Khôi phục mật khẩu</h1>
+            <h1 className="text-2xl font-black text-white mb-1.5 tracking-tight">{t("Khôi phục mật khẩu")}</h1>
             <p className="mt-2 text-sm leading-6 text-slate-400">Nhập email đã đăng ký để nhận liên kết đặt mật khẩu mới.</p>
           </div>
 
@@ -75,7 +77,7 @@ export default function ForgotPassword() {
             
             {!isSent ? (
               <form onSubmit={handleSubmit} className="space-y-6">
-                {error && <p role="alert" className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}
+                {error && <p role="alert" className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-300">{t(error)}</p>}
                 <div className="relative flex items-center">
                   <div className="flex-grow border-t border-white/5"></div>
                   <span className="mx-4 text-xs font-semibold text-slate-400">Khôi phục qua email</span>
@@ -86,7 +88,7 @@ export default function ForgotPassword() {
                   <div className="relative group">
                     <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-blue-500 transition-colors w-4 h-4" />
                     <input
-                      aria-label="Email đã đăng ký"
+                      aria-label={t("Email đã đăng ký")}
                       autoComplete="email"
                       maxLength={254}
                       disabled={isLoading}
@@ -94,7 +96,7 @@ export default function ForgotPassword() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Email đã đăng ký"
+                      placeholder={t("Email đã đăng ký")}
                       className="w-full pl-11 pr-4 py-3 bg-slate-950/50 border border-white/5 rounded-xl focus:border-blue-500/30 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all placeholder:text-slate-800 text-white font-bold text-[13px]"
                     />
                   </div>
@@ -110,7 +112,7 @@ export default function ForgotPassword() {
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                   ) : (
                     <>
-                      <span>Gửi yêu cầu khôi phục</span>
+                      <span>{t("Gửi yêu cầu khôi phục")}</span>
                       <ArrowRight size={14} />
                     </>
                   )}
@@ -121,7 +123,7 @@ export default function ForgotPassword() {
                 <div className="w-16 h-16 bg-blue-600/10 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-6 border border-blue-500/20 shadow-lg shadow-blue-500/10">
                   <CheckCircle size={32} />
                 </div>
-                <h2 className="text-xl font-black text-white mb-2">Đã gửi yêu cầu!</h2>
+                <h2 className="text-xl font-black text-white mb-2">{t("Đã gửi yêu cầu!")}</h2>
                 <p className="text-slate-500 text-[12px] font-bold mb-8 leading-relaxed">
                   Nếu <b className="text-slate-300">{email.trim()}</b> đã được đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu có hiệu lực trong 60 phút. Vui lòng kiểm tra cả thư mục Spam.
                 </p>
@@ -131,7 +133,7 @@ export default function ForgotPassword() {
                   onClick={() => navigate("/login")}
                   className="w-full py-3 bg-white/5 hover:bg-white/10 text-white font-black rounded-xl border border-white/10 transition-all text-[12px]"
                 >
-                  Quay lại đăng nhập
+                  {t("Quay lại đăng nhập")}
                 </motion.button>
               </div>
             )}
@@ -142,7 +144,7 @@ export default function ForgotPassword() {
                   onClick={() => navigate("/login")} 
                   className="text-slate-500 hover:text-white font-black transition-colors text-[11px] flex items-center justify-center gap-2 mx-auto"
                 >
-                  <ArrowLeft size={12} /> Quay lại đăng nhập
+                  <ArrowLeft size={12} /> {t("Quay lại đăng nhập")}
                 </button>
               </div>
             )}

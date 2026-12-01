@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n';
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 
 export default function Login() {
+  const { t } = useI18n();
   const location = useLocation();
   const [email, setEmail] = useState(location.state?.registeredEmail || "");
   const [password, setPassword] = useState("");
@@ -129,8 +131,8 @@ export default function Login() {
           className="w-full max-w-[430px]"
         >
           <div className="text-center mb-6">
-            <h1 className="text-2xl font-black text-white mb-1.5 tracking-tight">Đăng nhập MapAI</h1>
-            <p className="text-slate-400 text-sm">Đăng nhập bằng tài khoản của bạn</p>
+            <h1 className="text-2xl font-black text-white mb-1.5 tracking-tight">{t("Đăng nhập MapAI")}</h1>
+            <p className="text-slate-400 text-sm">{t("Đăng nhập bằng tài khoản của bạn")}</p>
           </div>
 
           <motion.div 
@@ -155,7 +157,7 @@ export default function Login() {
 
               <div className="relative flex items-center">
                 <div className="flex-grow border-t border-white/5"></div>
-                <span className="mx-4 text-[8px] font-black text-slate-600 uppercase tracking-[0.4em]">MapAI Credential</span>
+                <span className="mx-4 text-[8px] font-black text-slate-600 uppercase tracking-[0.4em]">{t("Tài khoản MapAI")}</span>
                 <div className="flex-grow border-t border-white/5"></div>
               </div>
 
@@ -168,12 +170,12 @@ export default function Login() {
                     exit={{ opacity: 0, y: -10 }}
                     className="bg-rose-500/5 border border-rose-500/20 p-2.5 rounded-lg flex items-center gap-2 text-rose-400 text-[10px] font-bold"
                   >
-                    <AlertCircle size={12} /> {error}
+                    <AlertCircle size={12} /> {t(error)}
                   </motion.div>
                 )}
               </AnimatePresence>
 
-              {notice && <p role="status" className="rounded-xl border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-200">{notice}</p>}
+              {notice && <p role="status" className="rounded-xl border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-200">{t(notice)}</p>}
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-3.5">
@@ -197,17 +199,18 @@ export default function Login() {
                     <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-blue-500 transition-colors w-4 h-4" />
                     <input
                       type={showPassword ? "text" : "password"}
-                      aria-label="Mật khẩu"
+                      aria-label={t("Mật khẩu")}
                       autoComplete="current-password"
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Mật khẩu"
+                      placeholder={t("Mật khẩu")}
                       className="w-full pl-11 pr-11 py-3 bg-slate-950/50 border border-white/5 rounded-xl focus:border-blue-500/30 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all placeholder:text-slate-800 text-white font-bold text-[13px]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
+                      aria-label={t(showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu')}
                       className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-white transition-colors"
                     >
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -223,14 +226,14 @@ export default function Login() {
                     >
                       {rememberMe && <Check size={10} className="text-white" />}
                     </div>
-                    <span className="text-[10px] font-bold text-slate-500 select-none">Duy trì đăng nhập</span>
+                    <span className="text-[10px] font-bold text-slate-500 select-none">{t("Duy trì đăng nhập")}</span>
                   </label>
                   <button 
                     type="button"
                     onClick={() => navigate("/forgot-password")}
                     className="min-h-11 text-xs font-bold text-blue-400 hover:text-blue-300 hover:underline flex items-center gap-1.5"
                   >
-                    <ShieldCheck size={10} /> Quên mật khẩu?
+                    <ShieldCheck size={10} /> {t("Quên mật khẩu?")}
                   </button>
                 </div>
 
@@ -244,7 +247,7 @@ export default function Login() {
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                   ) : (
                     <>
-                      <span>Đăng nhập</span>
+                      <span>{t("Đăng nhập")}</span>
                       <ArrowRight size={14} />
                     </> 
                   )}
@@ -253,10 +256,10 @@ export default function Login() {
 
               {canResend && (
                 <div className="space-y-3 rounded-xl border border-white/10 p-3 text-sm text-slate-300">
-                  <p>Mở email xác thực và kiểm tra cả thư mục Spam. Tài khoản không cần quản trị viên duyệt.</p>
+                  <p>{t("Mở email xác thực và kiểm tra cả thư mục Spam. Tài khoản không cần quản trị viên duyệt.")}</p>
                   <button type="button" onClick={handleResend} disabled={isSending || isLoading}
                     className="text-blue-400 font-bold hover:text-blue-300 disabled:opacity-50">
-                    {isSending ? 'Đang gửi email...' : 'Gửi lại email xác thực'}
+                    {t(isSending ? 'Đang gửi email...' : 'Gửi lại email xác thực')}
                   </button>
                 </div>
               )}
@@ -264,12 +267,12 @@ export default function Login() {
 
             <div className="mt-7 text-center pt-5 border-t border-white/5">
               <p className="text-slate-500 font-bold text-[11px]">
-                Chưa có tài khoản hệ thống?
+                {t("Chưa có tài khoản hệ thống?")}
                 <button 
                   onClick={() => navigate("/register")} 
                   className="text-white ml-2 hover:text-blue-500 font-black transition-colors"
                 >
-                  Đăng ký
+                  {t("Đăng ký")}
                 </button>
               </p>
             </div>

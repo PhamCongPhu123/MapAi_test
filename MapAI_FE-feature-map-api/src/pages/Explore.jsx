@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, MapPin, Star, Coffee, Utensils, Camera, TrendingUp, Filter, ArrowRight, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
@@ -16,6 +17,7 @@ const categories = [
 const ITEMS_PER_PAGE = 6;
 
 const Explore = () => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [locations, setLocations] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -83,8 +85,8 @@ const Explore = () => {
           </div>
         </div>
         <div className="text-center">
-          <h2 className="text-xl font-bold mb-2 uppercase tracking-widest">Đang kết nối MapAI</h2>
-          <p className="text-slate-500 text-sm italic">Đang tải các địa điểm tuyệt vời tại Đà Nẵng...</p>
+          <h2 className="text-xl font-bold mb-2 uppercase tracking-widest">{t("Đang kết nối MapAI")}</h2>
+          <p className="text-slate-500 text-sm italic">{t("Đang tải các địa điểm tuyệt vời tại Đà Nẵng...")}</p>
         </div>
       </div>
     );
@@ -107,7 +109,7 @@ const Explore = () => {
             animate={{ opacity: 1, y: 0 }}
             className="text-4xl md:text-5xl font-bold mb-8 bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent text-center"
           >
-            Khám phá Đà Nẵng
+            {t("Khám phá Đà Nẵng")}
           </motion.h1>
 
           <div className="w-full max-w-2xl relative">
@@ -117,7 +119,7 @@ const Explore = () => {
               </div>
               <input 
                 type="text"
-                placeholder="Bạn muốn đi đâu ở Đà Nẵng?"
+                placeholder={t("Bạn muốn đi đâu ở Đà Nẵng?")}
                 className="w-full bg-slate-900/50 backdrop-blur-xl border border-slate-800 rounded-3xl py-4 pl-14 pr-6 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all text-lg"
                 value={searchTerm}
                 onChange={(e) => {
@@ -128,7 +130,7 @@ const Explore = () => {
               {isSearching && (
                 <div className="absolute top-full left-0 right-0 mt-2 bg-slate-900/90 backdrop-blur-2xl border border-slate-800 rounded-2xl overflow-hidden shadow-2xl z-50">
                   <div className="p-2">
-                    <div className="px-4 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">AI Gợi ý cho bạn</div>
+                    <div className="px-4 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">{t("AI Gợi ý cho bạn")}</div>
                     {filteredLocations.slice(0, 4).map(loc => (
                       <button 
                         key={loc.id}
@@ -178,7 +180,7 @@ const Explore = () => {
                 }`}
               >
                 {cat.icon}
-                <span className="font-medium">{cat.name}</span>
+                <span className="font-medium">{t(cat.name)}</span>
               </button>
             ))}
           </div>
@@ -190,7 +192,7 @@ const Explore = () => {
             <div className="flex justify-between items-end mb-6">
               <h2 className="text-2xl font-bold flex items-center gap-2">
                 <Star className="text-yellow-500 fill-yellow-500" size={24} />
-                Địa điểm nổi bật
+                {t("Địa điểm nổi bật")}
               </h2>
             </div>
             <div className="flex gap-6 overflow-x-auto pb-6 snap-x no-scrollbar">
@@ -223,9 +225,9 @@ const Explore = () => {
         <section>
           <div className="flex items-center justify-between mb-8">
             <h2 className="text-2xl font-bold">
-              {activeTab === 'all' ? 'Tất cả địa điểm' : categories.find(c => c.id === activeTab)?.name}
+              {t(activeTab === 'all' ? 'Tất cả địa điểm' : categories.find(c => c.id === activeTab)?.name)}
             </h2>
-            <span className="text-slate-500 text-sm font-medium">{filteredLocations.length} địa điểm được tìm thấy</span>
+            <span className="text-slate-500 text-sm font-medium">{filteredLocations.length} {t("địa điểm được tìm thấy")}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -322,8 +324,8 @@ const Explore = () => {
               <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-slate-900 border border-slate-800 mb-4">
                 <Search size={32} className="text-slate-600" />
               </div>
-              <h3 className="text-xl font-bold mb-2">Không tìm thấy kết quả</h3>
-              <p className="text-slate-500">Thử tìm kiếm với từ khóa khác nhé!</p>
+              <h3 className="text-xl font-bold mb-2">{t("Không tìm thấy kết quả")}</h3>
+              <p className="text-slate-500">{t("Thử tìm kiếm với từ khóa khác nhé!")}</p>
             </div>
           )}
         </section>

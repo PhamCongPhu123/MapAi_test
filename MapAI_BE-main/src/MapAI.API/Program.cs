@@ -1,4 +1,5 @@
 using MapAI.Infrastructure.Persistence;
+using MapAI.API.Controllers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
@@ -39,6 +40,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 var dataSourceBuilder = new Npgsql.NpgsqlDataSourceBuilder(connectionString);
 dataSourceBuilder.EnableDynamicJson();
 var dataSource = dataSourceBuilder.Build();
+builder.Services.AddSingleton<Npgsql.NpgsqlDataSource>(_ => dataSource);
 
 builder.Services.AddDbContext<MapAIContext>(options =>
     options.UseNpgsql(dataSource));
@@ -70,6 +72,7 @@ builder.Services.AddScoped<IUnifiedPlaceService, UnifiedPlaceService>();
 
 // DI Services
 builder.Services.AddHttpClient();
+builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ITokenStoreService, TokenStoreService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ILocationService, LocationService>();
@@ -78,6 +81,12 @@ builder.Services.AddScoped<IAccountSyncService, AccountSyncService>();
 builder.Services.AddScoped<IMapService, MapService>();
 builder.Services.AddScoped<IFoursquareService, FoursquareService>();
 builder.Services.AddScoped<IAiService, AiService>();
+builder.Services.AddScoped<VisualTranslationService>();
+builder.Services.AddSingleton<ITripMapRepository, OsmTripMapRepository>();
+builder.Services.AddScoped<TripPlannerService>();
+builder.Services.AddScoped<ITripSyncRepository, TripSyncRepository>();
+builder.Services.AddScoped<PassportCatalogService>();
+builder.Services.AddScoped<IPassportRepository, PassportRepository>();
 
 // Authentication & JWT
 var jwtSecret = builder.Configuration["Jwt:Secret"] ?? "default_secret_key_change_me_in_production";
@@ -164,6 +173,14 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(VisualTranslatorController.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 20,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
     options.AddPolicy("password-recovery", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions

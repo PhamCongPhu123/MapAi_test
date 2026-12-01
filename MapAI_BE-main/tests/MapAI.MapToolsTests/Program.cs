@@ -138,7 +138,13 @@ sealed class FakeAi : IAiRepository
 {
     public int Calls { get; private set; }
     public string Json { get; set; } = """{"category":"error"}""";
-    public Task<string> CallGeminiAsync(string systemPrompt, object responseSchema, string userMessage, List<ChatMessage>? chatHistory = null, double temperature = 0.3) { Calls++; return Task.FromResult(Json); }
+    public Task<string> CallGeminiAsync(string systemPrompt, object responseSchema, string userMessage,
+        List<ChatMessage>? chatHistory = null, double temperature = 0.3,
+        CancellationToken cancellationToken = default, GeminiImage? image = null)
+    {
+        Calls++;
+        return Task.FromResult(Json);
+    }
 }
 
 sealed class OverpassHandler : HttpMessageHandler

@@ -1,7 +1,9 @@
+import { useI18n } from '../../i18n/useI18n'
 import React from 'react';
 import { Box, Layers } from 'lucide-react';
 
 const ViewToggle = ({ is3D, onToggle }) => {
+  const { t } = useI18n()
   return (
     <button 
       onClick={onToggle} 
@@ -10,7 +12,7 @@ const ViewToggle = ({ is3D, onToggle }) => {
       }`}
     >
       {is3D ? <Box size={18} /> : <Layers size={18} />} 
-      {is3D ? 'Perspective: 3D' : 'View: 2D'}
+      {is3D ? t("Góc nhìn 3D") : t("Góc nhìn 2D")}
     </button>
   );
 };

@@ -1,7 +1,9 @@
+import { useI18n } from '../../i18n/useI18n';
 import React from 'react';
 import { ChevronUp, RotateCcw, LocateFixed, Compass, RotateCw, ChevronDown, Loader2 } from 'lucide-react';
 
 const NavigationControls = ({ map, onLocate, bearing, isUserLocating, isLocating }) => {
+  const { t } = useI18n();
   if (!map) return null;
 
   return (
@@ -23,7 +25,7 @@ const NavigationControls = ({ map, onLocate, bearing, isUserLocating, isLocating
       <button 
         onClick={onLocate} 
         disabled={isLocating}
-        aria-label="Vị trí của tôi"
+        aria-label={t("Vị trí của tôi")}
         aria-busy={isLocating}
         className={`p-3 rounded-full transition-all ${isUserLocating ? 'text-blue-500 bg-blue-500/10' : 'text-emerald-400 hover:bg-white/5'}`}
         title={isUserLocating ? "Cập nhật vị trí hiện tại" : "Vị trí của tôi"}

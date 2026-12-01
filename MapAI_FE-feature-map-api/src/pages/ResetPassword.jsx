@@ -1,3 +1,5 @@
+import { useI18n } from '../i18n/useI18n';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -14,6 +16,7 @@ import {
 } from "lucide-react";
 
 export default function ResetPassword() {
+  const { t } = useI18n();
   const [searchParams] = useSearchParams();
   const userId = searchParams.get("userId");
   const token = searchParams.get("token");
@@ -77,6 +80,10 @@ export default function ResetPassword() {
 
   return (
     <div className="font-body bg-slate-950 text-slate-200 min-h-screen flex flex-col selection:bg-blue-500/30 overflow-hidden">
+      <header className="app-header relative z-10 flex items-center justify-between px-4">
+        <button type="button" onClick={() => navigate('/')} className="min-h-11 font-bold" aria-label={t('Về trang chủ MapAI')}>MapAI</button>
+        <LanguageSwitcher />
+      </header>
       
       {/* Dynamic Background */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
@@ -91,8 +98,8 @@ export default function ResetPassword() {
           className="w-full max-w-[430px]"
         >
           <div className="text-center mb-6">
-            <h1 className="text-2xl font-black text-white mb-1.5 tracking-tight">Thiết lập mật khẩu mới</h1>
-            <p className="text-slate-500 font-bold text-[11px] uppercase tracking-[0.1em]">Khôi phục quyền truy cập hệ thống</p>
+            <h1 className="text-2xl font-black text-white mb-1.5 tracking-tight">{t("Thiết lập mật khẩu mới")}</h1>
+            <p className="text-slate-500 font-bold text-[11px] uppercase tracking-[0.1em]">{t("Khôi phục quyền truy cập hệ thống")}</p>
           </div>
 
           <motion.div 
@@ -107,9 +114,9 @@ export default function ResetPassword() {
                     <CheckCircle2 className="text-emerald-500 w-8 h-8" />
                   </div>
                 </div>
-                <h3 className="text-white font-black text-lg">Thành công!</h3>
+                <h3 className="text-white font-black text-lg">{t("Thành công!")}</h3>
                 <p className="text-slate-400 text-sm font-medium leading-relaxed">
-                  Mật khẩu của bạn đã được cập nhật. Hãy đăng nhập lại bằng mật khẩu mới.
+                  {t("Mật khẩu của bạn đã được cập nhật. Hãy đăng nhập lại bằng mật khẩu mới.")}
                 </p>
                 <motion.button
                   whileHover={{ scale: 1.02 }}
@@ -117,7 +124,7 @@ export default function ResetPassword() {
                   onClick={() => navigate("/login", { replace: true })}
                   className="w-full py-3 bg-white text-slate-950 font-black rounded-xl text-sm transition-all"
                 >
-                  Đăng nhập ngay
+                  {t("Đăng nhập ngay")}
                 </motion.button>
               </div>
             ) : (
@@ -138,7 +145,7 @@ export default function ResetPassword() {
                     <div className="relative group">
                       <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-blue-500 transition-colors w-4 h-4" />
                       <input
-                        aria-label="Mật khẩu mới"
+                        aria-label={t("Mật khẩu mới")}
                         autoComplete="new-password"
                         minLength={6}
                         maxLength={72}
@@ -147,12 +154,12 @@ export default function ResetPassword() {
                         disabled={!userId || !token || isLoading}
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="Mật khẩu mới"
+                        placeholder={t("Mật khẩu mới")}
                         className="w-full pl-11 pr-11 py-3.5 bg-slate-950/50 border border-white/5 rounded-xl focus:border-blue-500/30 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all placeholder:text-slate-800 text-white font-bold text-[13px] disabled:opacity-50"
                       />
                       <button
                         type="button"
-                        aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                        aria-label={t(showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")}
                         onClick={() => setShowPassword(!showPassword)}
                         className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-white transition-colors"
                       >
@@ -163,7 +170,7 @@ export default function ResetPassword() {
                     <div className="relative group">
                       <ShieldCheck className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-blue-500 transition-colors w-4 h-4" />
                       <input
-                        aria-label="Xác nhận mật khẩu mới"
+                        aria-label={t("Xác nhận mật khẩu mới")}
                         autoComplete="new-password"
                         minLength={6}
                         maxLength={72}
@@ -172,7 +179,7 @@ export default function ResetPassword() {
                         disabled={!userId || !token || isLoading}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Xác nhận mật khẩu mới"
+                        placeholder={t("Xác nhận mật khẩu mới")}
                         className="w-full pl-11 pr-11 py-3.5 bg-slate-950/50 border border-white/5 rounded-xl focus:border-blue-500/30 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all placeholder:text-slate-800 text-white font-bold text-[13px] disabled:opacity-50"
                       />
                     </div>
@@ -188,7 +195,7 @@ export default function ResetPassword() {
                       <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                     ) : (
                       <>
-                        <span>Cập nhật mật khẩu</span>
+                        <span>{t("Cập nhật mật khẩu")}</span>
                         <ArrowRight size={16} />
                       </> 
                     )}

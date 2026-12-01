@@ -28,6 +28,13 @@ button, a, input, textarea {
   padding-right: max(1rem, var(--safe-right));
 }
 
+@media (max-width: 639px) {
+  .app-header {
+    padding-left: max(.5rem, var(--safe-left));
+    padding-right: max(.5rem, var(--safe-right));
+  }
+}
+
 .main-content {
   padding-top: calc(4rem + var(--safe-top));
 }

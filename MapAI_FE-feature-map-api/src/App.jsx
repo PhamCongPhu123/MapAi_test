@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import MainLayout from './components/MainLayout'
 import Home from './pages/Home'
@@ -14,6 +15,11 @@ import { canUseGoogleWebLogin } from './config/platform'
 import Profile from './pages/Profile'
 import ProtectedRoute from './components/ProtectedRoute'
 import { useAuth } from './hooks/useAuth'
+import { useI18n } from './i18n/useI18n'
+import { OFFLINE_TOOLKIT_PATH } from './features/offline-toolkit/config'
+import { TRIP_PLANNER_PATH } from './features/trip-planner/config'
+import { VISUAL_TRANSLATOR_PATH } from './features/visual-translator/config'
+import { TRAVEL_PASSPORT_PATH } from './features/travel-passport/config'
 
 // Admin Pages
 import AdminLayout from './pages/Admin/AdminLayout'
@@ -24,7 +30,22 @@ import ContributionModeration from './pages/Admin/ContributionModeration'
 
 import './App.css'
 
+const OfflineToolkit = lazy(() => import('./pages/OfflineToolkit'))
+const TripPlanner = lazy(() => import('./pages/TripPlanner'))
+const VisualTranslator = lazy(() => import('./pages/VisualTranslator'))
+const TravelPassport = lazy(() => import('./pages/TravelPassport'))
+const TripSync = lazy(() => import('./features/trip-planner/TripSync'))
+const PassportSync = lazy(() => import('./features/travel-passport/PassportSync'))
+
+const travelRoutes = [
+  [OFFLINE_TOOLKIT_PATH, 'Đang mở sổ tay…', OfflineToolkit],
+  [TRIP_PLANNER_PATH, 'Đang mở lịch trình…', TripPlanner],
+  [VISUAL_TRANSLATOR_PATH, 'Đang mở quét dịch…', VisualTranslator],
+  [TRAVEL_PASSPORT_PATH, 'Đang mở hộ chiếu…', TravelPassport],
+]
+
 function App() {
+  const { t, language } = useI18n();
   const { user } = useAuth();
   const location = useLocation();
 
@@ -35,14 +56,23 @@ function App() {
     return from ? `${from.pathname}${from.search || ''}${from.hash || ''}` : '/';
   };
 
-  return (
+  return <>
     <Routes>
+      {travelRoutes.map(([path, loading, Page]) => (
+        <Route key={path} path={path} element={
+          <Suspense fallback={<p className="p-6" role="status">{t(loading)}</p>}>
+            <Page />
+          </Suspense>
+        } />
+      ))}
       {/* Các trang có Header và Footer */}
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
         
         {/* Auth routes - redirect to home if already logged in */}
-        <Route path="/login" element={user ? <Navigate to={getHomeRedirect()} replace /> : canUseGoogleWebLogin ? <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}><Login /></GoogleOAuthProvider> : <Login />} />
+        <Route path="/login" element={user ? <Navigate to={getHomeRedirect()} replace /> : canUseGoogleWebLogin ? (
+          <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID} locale={language}><Login /></GoogleOAuthProvider>
+        ) : <Login />} />
         <Route path="/register" element={user ? <Navigate to={getHomeRedirect()} replace /> : <Register />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/forgot-password" element={user ? <Navigate to={getHomeRedirect()} replace /> : <ForgotPassword />} />
@@ -76,7 +106,13 @@ function App() {
       {/* Catch all - 404 or redirect */}
       <Route path="*" element={<Navigate to={getHomeRedirect()} replace />} />
     </Routes>
-  )
+    {user?.id && (
+      <Suspense fallback={null}>
+        <TripSync ownerId={user.id} />
+        <PassportSync ownerId={user.id} />
+      </Suspense>
+    )}
+  </>
 }
 
 export default App

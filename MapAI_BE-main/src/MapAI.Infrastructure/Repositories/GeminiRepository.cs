@@ -14,20 +14,22 @@ public class GeminiRepository : IAiRepository
     private readonly string _apiKey;
     private readonly ILogger<GeminiRepository> _logger;
     private readonly string _modelId;
+    private readonly string _visionModelId;
     private readonly TimeSpan _timeout;
 
     public GeminiRepository(HttpClient httpClient, IConfiguration config, ILogger<GeminiRepository> logger)
     {
         _httpClient = httpClient;
         _apiKey = config["GeminiConfig:ApiKey"]?.Trim() ?? string.Empty;
-        var model = config["GeminiConfig:Model"]?.Trim();
-        _modelId = string.IsNullOrEmpty(model) ? "gemini-2.5-flash" : model.StartsWith("models/") ? model[7..] : model;
+        _modelId = NormalizeModel(config["GeminiConfig:Model"]) ?? "gemini-2.5-flash";
+        _visionModelId = NormalizeModel(config["GeminiConfig:VisionModel"]) ?? _modelId;
         _timeout = TimeSpan.FromSeconds(int.TryParse(config["GeminiConfig:TimeoutSeconds"], out var seconds) ? Math.Clamp(seconds, 1, 60) : 30);
         _logger = logger;
     }
 
     public async Task<string> CallGeminiAsync(string systemPrompt, object responseSchema, string userMessage,
-        List<ChatMessage>? chatHistory = null, double temperature = 0.3)
+        List<ChatMessage>? chatHistory = null, double temperature = 0.3,
+        CancellationToken cancellationToken = default, GeminiImage? image = null)
     {
         if (string.IsNullOrWhiteSpace(_apiKey) || _apiKey.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase))
             throw new AiProviderException(503, "AI_NOT_CONFIGURED", "Trợ lý AI chưa được cấu hình khóa truy cập Gemini. Các lệnh bản đồ cơ bản vẫn dùng được.");
@@ -42,6 +44,9 @@ public class GeminiRepository : IAiRepository
             AddTurn(role, message.Text);
         }
         AddTurn("user", userMessage);
+        if (image is not null)
+            turns[^1].Parts.Add(new { inlineData = new { mimeType = image.MimeType, data = image.Base64 } });
+
         void AddTurn(string role, string text)
         {
             if (turns.Count > 0 && turns[^1].Role == role) turns[^1].Parts.Add(new { text });
@@ -54,8 +59,10 @@ public class GeminiRepository : IAiRepository
             generationConfig = new { temperature, responseMimeType = "application/json", responseSchema }
         };
         // Send the key in a header so request URLs/transport errors cannot leak it.
-        var uri = new Uri($"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(_modelId)}:generateContent");
-        using var deadline = new CancellationTokenSource(_timeout);
+        var model = image is null ? _modelId : _visionModelId;
+        var uri = new Uri($"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(model)}:generateContent");
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(_timeout);
         for (var attempt = 0; attempt < 2; attempt++)
         {
             try
@@ -75,7 +82,7 @@ public class GeminiRepository : IAiRepository
                 if ((int)response.StatusCode >= 500 && attempt == 0) continue;
                 throw error;
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
                 throw new AiProviderException(504, "AI_TIMEOUT", "Dịch vụ AI phản hồi quá thời gian chờ. Vui lòng thử lại.");
             }
@@ -87,6 +94,13 @@ public class GeminiRepository : IAiRepository
             }
         }
         throw new AiProviderException(503, "AI_UNAVAILABLE", "Dịch vụ AI hiện chưa sẵn sàng. Vui lòng thử lại sau.");
+    }
+
+    private static string? NormalizeModel(string? value)
+    {
+        var model = value?.Trim();
+        if (string.IsNullOrEmpty(model)) return null;
+        return model.StartsWith("models/", StringComparison.Ordinal) ? model[7..] : model;
     }
 
     private static AiProviderException ProviderFailure(int status, string body)

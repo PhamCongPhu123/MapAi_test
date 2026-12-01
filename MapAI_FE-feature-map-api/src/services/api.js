@@ -15,6 +15,11 @@ export const decodeToken = token => {
     return JSON.parse(decodeURIComponent(Array.from(atob(base64), c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join('')));
   } catch { return null; }
 };
+export function localAccountId() {
+  const token = decodeToken(localStorage.getItem('accessToken') || '');
+  return token?.id || token?.sub || null;
+}
+
 let refreshFlight;
 async function refreshSession(tokens) {
   if (refreshFlight?.token === tokens.accessToken) return refreshFlight.promise;
@@ -54,8 +59,11 @@ export const request = async (endpoint, options = {}) => {
   let response = await fetch(`${API_BASE_URL}${endpoint}`, { ...fetchOptions, headers });
   if (response.status === 401 && tokens.refreshToken && tokens.userId && !fetchOptions.signal?.aborted) {
     if (await refreshSession(tokens)) {
-      headers.Authorization = `Bearer ${localStorage.getItem('accessToken')}`;
-      response = await fetch(`${API_BASE_URL}${endpoint}`, { ...fetchOptions, headers });
+      const refreshedToken = localStorage.getItem('accessToken');
+      if (!expectedUserId || localAccountId() === expectedUserId) {
+        headers.Authorization = `Bearer ${refreshedToken}`;
+        response = await fetch(`${API_BASE_URL}${endpoint}`, { ...fetchOptions, headers });
+      }
     }
     // AuthProvider receives session-cleared; public/offline screens retain their drafts.
     // Transient refresh failures propagate without clearing tokens or forcing a page reload.

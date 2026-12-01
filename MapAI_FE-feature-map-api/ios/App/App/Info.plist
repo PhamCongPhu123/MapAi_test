@@ -40,9 +40,11 @@
 		</dict>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>MapAI cần truy cập camera khi bạn chọn chụp ảnh đại diện hoặc ảnh địa điểm để tải lên.</string>
+	<string>MapAI cần truy cập camera khi bạn chọn chụp ảnh đại diện, địa điểm, thực đơn hoặc biển báo.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>MapAI cần truy cập ảnh bạn chọn để cập nhật ảnh đại diện hoặc ảnh địa điểm.</string>
+	<string>MapAI cần truy cập ảnh bạn chọn để cập nhật ảnh đại diện, gửi ảnh địa điểm hoặc dịch nội dung ảnh.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>MapAI cần quyền này nếu bạn chọn lưu ảnh đã chụp vào thư viện.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

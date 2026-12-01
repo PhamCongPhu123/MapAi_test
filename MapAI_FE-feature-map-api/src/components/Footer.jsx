@@ -1,6 +1,8 @@
+import { useI18n } from '../i18n/useI18n'
 import { Map, Github, Twitter, Linkedin, ArrowUp } from 'lucide-react'
 
 const Footer = () => {
+  const { t } = useI18n()
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -16,9 +18,7 @@ const Footer = () => {
               </div>
               <span className="text-xl font-black text-white tracking-tight">MapAI</span>
             </div>
-            <p className="text-slate-500 font-bold text-xs leading-relaxed mb-6">
-              Định vị tương lai qua trí tuệ nhân tạo và bản đồ thông minh.
-            </p>
+            <p className="text-slate-500 font-bold text-xs leading-relaxed mb-6">{t("Định vị tương lai qua trí tuệ nhân tạo và bản đồ thông minh.")} </p>
             <div className="flex gap-3">
               {[Github, Twitter, Linkedin].map((Icon, idx) => (
                 <a 
@@ -34,9 +34,9 @@ const Footer = () => {
 
           <div className="grid grid-cols-3 col-span-3 gap-8">
             {[
-              { title: "Sản phẩm", links: ["Khám phá", "Tính năng", "Bản đồ"] },
-              { title: "Hỗ trợ", links: ["API Docs", "Trung tâm", "Tình trạng"] },
-              { title: "Công ty", links: ["Bảo mật", "Điều khoản", "Liên hệ"] }
+              { title: t("Sản phẩm"), links: [t("Khám phá"), t("Tính năng"), t("Bản đồ")] },
+              { title: t("Hỗ trợ"), links: [t("Tài liệu API"), t("Trung tâm"), t("Tình trạng")] },
+              { title: t("Công ty"), links: [t("Bảo mật"), t("Điều khoản"), t("Liên hệ")] }
             ].map((section, idx) => (
               <div key={idx}>
                 <h4 className="text-white font-black uppercase tracking-[0.2em] text-[9px] mb-5 opacity-40">{section.title}</h4>
@@ -57,8 +57,7 @@ const Footer = () => {
           <button 
             onClick={scrollToTop}
             className="text-slate-600 hover:text-white transition-all flex items-center gap-2 text-[10px] font-bold"
-          >
-            TOP <ArrowUp size={12} />
+          >{t("Lên đầu trang")} <ArrowUp size={12} />
           </button>
         </div>
       </div>

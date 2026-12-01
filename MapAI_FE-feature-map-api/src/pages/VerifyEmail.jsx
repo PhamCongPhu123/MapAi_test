@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -5,6 +6,7 @@ import { authApi } from '../services/authService';
 import { CheckCircle, XCircle, Loader2, ArrowRight } from 'lucide-react';
 
 export default function VerifyEmail() {
+  const { t } = useI18n();
   const [searchParams] = useSearchParams();
   const userId = searchParams.get('userId');
   // Restore '+' in links from older backends which did not URL-encode Base64.
@@ -74,13 +76,13 @@ export default function VerifyEmail() {
         </div>
 
         <h1 className="text-2xl font-black text-white mb-4 tracking-tight uppercase italic">
-          {status === 'loading' && 'Đang xác thực tài khoản'}
-          {status === 'success' && 'Xác thực thành công'}
-          {status === 'error' && 'Xác thực thất bại'}
+          {status === 'loading' && t('Đang xác thực tài khoản')}
+          {status === 'success' && t('Xác thực thành công')}
+          {status === 'error' && t('Xác thực thất bại')}
         </h1>
 
         <p role={status === 'error' ? 'alert' : 'status'} className="text-slate-400 font-medium leading-relaxed mb-8">
-          {message || 'Vui lòng đợi trong giây lát khi chúng tôi xử lý yêu cầu của bạn...'}
+          {t(message || 'Vui lòng đợi trong giây lát khi chúng tôi xử lý yêu cầu của bạn...')}
         </p>
 
         {status !== 'loading' && (
@@ -94,15 +96,15 @@ export default function VerifyEmail() {
               state={status === 'success' ? { verificationMessage: 'Email đã được xác thực thành công. Bạn có thể đăng nhập.' } : undefined}
               className="inline-flex items-center gap-2 px-8 py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-black rounded-xl shadow-xl shadow-blue-600/20 transition-all text-[13px] uppercase tracking-wider"
             >
-              <span>Đi đến Đăng nhập</span>
+              <span>{t("Đi đến Đăng nhập")}</span>
               <ArrowRight size={16} />
             </Link>
-            {status === 'error' && <p className="text-sm text-slate-400">Bạn có thể gửi lại email xác thực từ trang đăng nhập.</p>}
+            {status === 'error' && <p className="text-sm text-slate-400">{t("Bạn có thể gửi lại email xác thực từ trang đăng nhập.")}</p>}
           </motion.div>
         )}
 
         <div className="mt-10 pt-6 border-t border-white/5">
-          <p className="text-slate-600 font-bold text-[10px] uppercase tracking-[0.2em]">MapAI Neural System v2.0</p>
+          <p className="text-slate-600 font-bold text-[10px] uppercase tracking-[0.2em]">{t("Hệ thống MapAI v2.0")}</p>
         </div>
       </motion.div>
     </div>

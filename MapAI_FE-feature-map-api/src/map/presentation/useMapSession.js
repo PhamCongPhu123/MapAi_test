@@ -6,14 +6,14 @@ import { createMapService } from '../application/createMapService';
 import { remoteMapRepository } from '../infrastructure/remoteMapRepository';
 import { usePwaStatus } from '../../offline/pwa';
 import { placeCacheRepository } from '../../places/infrastructure/placeCacheRepository';
-import { isNative } from '../../config/platform';
+import { hasCloudApi } from '../../config/platform';
 
 // Composition hook: a stable service and one mounted workspace across connectivity changes.
 export function useMapSession() {
   const resource = useOfflineData();
   const network = useNetworkStatus();
   const pwa = usePwaStatus();
-  const hasApi = !(isNative || import.meta.env.VITE_BUILD_TARGET === 'mobile') || Boolean(import.meta.env.VITE_API_BASE_URL?.trim());
+  const hasApi = hasCloudApi;
   const mode = network.offline || !hasApi ? 'offline' : 'online';
   const [runtime] = useState(() => {
     let snapshot = { mode, data: resource.data };

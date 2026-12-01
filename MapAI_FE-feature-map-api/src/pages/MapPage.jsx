@@ -1,8 +1,10 @@
+import { useI18n } from '../i18n/useI18n';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 import { useVoiceAssistant } from '../voice/presentation/useVoiceAssistant';
 import { VoiceControls, SpeakerControl } from '../voice/presentation/VoiceControls';
 import { Volume2 } from 'lucide-react';
 import { SourceBadge, PlaceAvatar } from '../places/presentation/SourceBadge';
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { lazy, Suspense, useState, useRef, useEffect, useCallback } from 'react';
 import { ArrowLeft, Send, User, Sparkles, Search, ChevronRight, ChevronLeft, MessageSquare, Navigation, MapPin, Globe, X, Database, Wifi, WifiOff, Heart } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -20,7 +22,10 @@ import OfflineDataModal from '../features/offline/OfflineDataModal';
 import SavedPlacesDialog from '../map/presentation/SavedPlacesDialog';
 import '../design-system/offline.css';
 
+const NearbyPassport = lazy(() => import('../features/travel-passport/NearbyPassport'));
+
 const MapPage = () => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const { service, mode, resource, network, hasApi, ready } = useMapSession();
@@ -44,6 +49,7 @@ const MapPage = () => {
   const [isSearchingNearby, setIsSearchingNearby] = useState(false);
   const [hasNearbyResults, setHasNearbyResults] = useState(false);
   const [pendingNearbySearch, setPendingNearbySearch] = useState(null);
+  const [passportFix, setPassportFix] = useState(null);
   const [showContributions, setShowContributions] = useState(false);
   const chatScrollRef = useRef(null);
   const mapRef = useRef(null);
@@ -104,6 +110,7 @@ const MapPage = () => {
 
   // Callback khi vị trí được xác định từ MapLibreView
   const handleLocationFound = useCallback((locData) => {
+    setPassportFix(locData);
     if (pendingNearbySearch) {
       executeNearbySearch(pendingNearbySearch, locData.lat, locData.lng);
     }
@@ -151,6 +158,7 @@ const MapPage = () => {
     {
       id: crypto.randomUUID(),
       type: 'ai',
+      greeting: true,
       text: 'Chào bạn! Tôi là trợ lý MapAI. Bạn muốn khám phá địa điểm nào tại Đà Nẵng hôm nay? ✨',
       time: '10:00 AM',
       suggestions: ['Tìm cây xăng gần nhất', 'ATM gần tôi', 'Phóng to bản đồ']
@@ -425,15 +433,16 @@ const MapPage = () => {
         {!isNavigating && (
           <div className="map-search absolute top-6 left-6 z-[60] flex flex-col gap-4">
             <div className="flex items-center gap-2 md:gap-4 min-w-0">
-              <motion.button aria-label="Về trang chủ" onClick={() => navigate('/')} className="shrink-0 p-3 bg-white/10 backdrop-blur-md rounded-full border border-white/10 hover:bg-white/20 transition-all shadow-xl group">
+              <motion.button aria-label={t('Về trang chủ')} onClick={() => navigate('/')} className="shrink-0 p-3 bg-white/10 backdrop-blur-md rounded-full border border-white/10 hover:bg-white/20 transition-all shadow-xl group">
                 <ArrowLeft className="w-6 h-6 text-white group-hover:-translate-x-1 transition-transform" />
               </motion.button>
               <SearchBar service={service} mode={mode} onSearchStart={() => mapRef.current?.dismissDetails()} onSelect={place => { lastAiPlace.current = place; mapRef.current?.showPlace(place); }} />
               {!isDirectionsMode && (
-                <motion.button aria-label="Chỉ đường" onClick={() => { setIsDirectionsMode(true); if (isMobile) setIsChatCollapsed(true); }} className="shrink-0 flex items-center gap-2 px-3 md:px-4 py-3 bg-white hover:bg-slate-100 text-slate-950 rounded-full shadow-xl font-black text-[9px] uppercase tracking-[0.15em] transition-all border border-white/20">
-                  <Navigation size={18} className="text-blue-600" /> <span className="hidden md:inline">Chỉ đường</span>
+                <motion.button aria-label={t("Chỉ đường")} onClick={() => { setIsDirectionsMode(true); if (isMobile) setIsChatCollapsed(true); }} className="shrink-0 flex items-center gap-2 px-3 md:px-4 py-3 bg-white hover:bg-slate-100 text-slate-950 rounded-full shadow-xl font-black text-[9px] uppercase tracking-[0.15em] transition-all border border-white/20">
+                  <Navigation size={18} className="text-blue-600" /> <span className="hidden md:inline">{t("Chỉ đường")}</span>
                 </motion.button>
               )}
+              <LanguageSwitcher />
             </div>
 
             {/* Suggestions Row */}
@@ -443,16 +452,16 @@ const MapPage = () => {
               hasResults={hasNearbyResults}
             />
             <div className="flex gap-2 overflow-x-auto pb-1">
-              <button data-testid="map-status" aria-label="Trạng thái kết nối và dữ liệu" onClick={() => setDataOpen(true)} className="community-secondary shrink-0 bg-slate-950/90 text-blue-300">
+              <button data-testid="map-status" aria-label={t('Trạng thái kết nối và dữ liệu')} onClick={() => setDataOpen(true)} className="community-secondary shrink-0 bg-slate-950/90 text-blue-300">
                 {mode === 'offline' ? <WifiOff size={16} /> : <Wifi size={16} />}
-                {network.simulated ? 'Giả lập Offline' : mode === 'offline' ? 'Offline' : 'Online'}
-                <span className="hidden sm:inline">· {ready ? 'Đà Nẵng sẵn sàng' : resource.data ? 'Dữ liệu đã lưu' : resource.status === 'installing' ? `Đang tải ${resource.progress}%` : 'Chưa có gói'}</span>
+                {network.simulated ? t('Giả lập Offline') : mode === 'offline' ? 'Offline' : 'Online'}
+                <span className="hidden sm:inline">· {ready ? t('Đà Nẵng sẵn sàng') : resource.data ? t('Dữ liệu đã lưu') : resource.status === 'installing' ? t('Đang tải {percent}%', { percent: resource.progress }) : t('Chưa có gói')}</span>
               </button>
-              <button className="community-secondary shrink-0 bg-slate-950/90" onClick={() => setDataOpen(true)} aria-label="Quản lý dữ liệu bản đồ"><Database size={16} />Dữ liệu</button>
-              <button className="community-secondary shrink-0 bg-slate-950/90" onClick={() => { mapRef.current?.dismissDetails(); setSavedOpen(true); }}><Heart size={16} />Đã lưu / Gần đây</button>
-              <button className="community-secondary shrink-0 bg-slate-950/90" disabled={authLoading || (mode === 'offline' && !user)} onClick={() => { if (!user) { navigate('/login', { state: { from: location } }); return; } setIsChatCollapsed(true); mapRef.current?.startContribution(); }}>+ Thêm địa điểm</button>
-              <button className="community-secondary shrink-0 bg-slate-950/90" disabled={authLoading || mode === 'offline'} onClick={() => { if (!user) { navigate('/login', { state: { from: location } }); return; } setIsChatCollapsed(true); mapRef.current?.dismissDetails(); setShowContributions(true); }}>Đóng góp của tôi</button>
-              <button aria-label="Làm mới địa điểm MapAI" className="community-secondary shrink-0 bg-slate-950/90" onClick={() => window.dispatchEvent(new Event('mapai:places-changed'))}>Làm mới</button>
+              <button className="community-secondary shrink-0 bg-slate-950/90" onClick={() => setDataOpen(true)} aria-label={t('Quản lý dữ liệu bản đồ')}><Database size={16} />{t('Dữ liệu')}</button>
+              <button className="community-secondary shrink-0 bg-slate-950/90" onClick={() => { mapRef.current?.dismissDetails(); setSavedOpen(true); }}><Heart size={16} />{t('Đã lưu / Gần đây')}</button>
+              <button className="community-secondary shrink-0 bg-slate-950/90" disabled={authLoading || (mode === 'offline' && !user)} onClick={() => { if (!user) { navigate('/login', { state: { from: location } }); return; } setIsChatCollapsed(true); mapRef.current?.startContribution(); }}>{t('+ Thêm địa điểm')}</button>
+              <button className="community-secondary shrink-0 bg-slate-950/90" disabled={authLoading || mode === 'offline'} onClick={() => { if (!user) { navigate('/login', { state: { from: location } }); return; } setIsChatCollapsed(true); mapRef.current?.dismissDetails(); setShowContributions(true); }}>{t('Đóng góp của tôi')}</button>
+              <button aria-label={t('Làm mới địa điểm MapAI')} className="community-secondary shrink-0 bg-slate-950/90" onClick={() => window.dispatchEvent(new Event('mapai:places-changed'))}>{t('Làm mới')}</button>
             </div>
           </div>
         )}
@@ -466,6 +475,11 @@ const MapPage = () => {
           setIsNavigating={setIsNavigating}
           onLocationFound={handleLocationFound}
         />
+        {passportFix && !isDirectionsMode && !isNavigating && (!isMobile || isChatCollapsed) && (
+          <Suspense fallback={null}>
+            <NearbyPassport key={passportFix.timestamp} fix={passportFix} />
+          </Suspense>
+        )}
         <div className="absolute inset-0 pointer-events-none shadow-[inset_0_0_100px_rgba(0,0,0,0.8)]"></div>
       </motion.div>
 
@@ -473,7 +487,7 @@ const MapPage = () => {
       {!isNavigating && (!isMobile || isChatCollapsed) && (
         <button
           onClick={() => { voice.assistant.cancel(); setIsChatCollapsed(!isChatCollapsed); }}
-          aria-label={isChatCollapsed ? 'Mở trợ lý AI' : 'Đóng trợ lý AI'}
+          aria-label={t(isChatCollapsed ? 'Mở trợ lý AI' : 'Đóng trợ lý AI')}
           aria-expanded={!isChatCollapsed}
           aria-controls="map-chat"
           className={isMobile
@@ -481,7 +495,7 @@ const MapPage = () => {
             : 'absolute z-50 top-1/2 -translate-y-1/2 transition-all duration-300 flex items-center justify-center w-8 h-12 bg-slate-900 border border-white/10 text-white rounded-l-xl hover:bg-blue-600 shadow-2xl'}
           style={isMobile ? undefined : { right: isChatCollapsed ? '0' : '30%' }}
         >
-          {isMobile ? <><MessageSquare size={20} /> Trợ lý AI</> : (isChatCollapsed ? <ChevronLeft size={20} /> : <ChevronRight size={20} />)}
+          {isMobile ? <><MessageSquare size={20} />{t('Trợ lý AI')}</> : (isChatCollapsed ? <ChevronLeft size={20} /> : <ChevronRight size={20} />)}
         </button>
       )}
 
@@ -490,7 +504,7 @@ const MapPage = () => {
         initial={false}
         id="map-chat"
         role={isMobile ? 'dialog' : undefined}
-        aria-label="Trợ lý MapAI"
+        aria-label={t("Trợ lý MapAI")}
         inert={(isChatCollapsed && !isNavigating) || (isMobile && isNavigating) ? true : undefined}
         animate={{
           width: isMobile ? '100%' : (isNavigating ? '80px' : (isChatCollapsed ? '0%' : '30%')),
@@ -511,7 +525,7 @@ const MapPage = () => {
                 <Navigation size={20} className="text-blue-500" />
               </div>
               <div className="writing-vertical text-[10px] font-black uppercase tracking-[0.3em] text-white/20 whitespace-nowrap rotate-180">
-                MapAI Focus Mode
+                {t("Chế độ tập trung MapAI")}
               </div>
             </div>
             <button onClick={() => setIsNavigating(false)} className="p-4 bg-white/5 hover:bg-white/10 rounded-2xl text-white/40 hover:text-rose-500 transition-all border border-white/5">
@@ -526,18 +540,18 @@ const MapPage = () => {
                   <Sparkles className="w-5 h-5 text-white animate-pulse" />
                 </div>
                 <div className="flex-1">
-                  <h1 className="text-lg font-black text-white tracking-tight uppercase italic">MapAI Assistant</h1>
+                  <h1 className="text-lg font-black text-white tracking-tight uppercase italic">{t("Trợ lý MapAI")}</h1>
                   <p className="text-[10px] text-blue-400 font-black uppercase tracking-widest flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-ping"></span>
                     {voice.language === 'en-US' ? mode === 'online' ? 'Online services ready' : 'Da Nang offline assistant' : mode === 'online' ? 'Dịch vụ online sẵn sàng' : 'Trợ lý cục bộ Đà Nẵng'}
                   </p>
                 </div>
                 <SpeakerControl voice={voice} />
-                {isMobile && <button aria-label="Đóng trợ lý AI" className="p-3 rounded-xl bg-white/5" onClick={() => { voice.assistant.cancel(); setIsChatCollapsed(true); }}><X size={20} /></button>}
+                {isMobile && <button aria-label={t('Đóng trợ lý AI')} className="p-3 rounded-xl bg-white/5" onClick={() => { voice.assistant.cancel(); setIsChatCollapsed(true); }}><X size={20} /></button>}
               </div>
             </header>
 
-            <div ref={chatScrollRef} role="log" aria-live="polite" aria-label="Hội thoại với MapAI" className="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar">
+            <div ref={chatScrollRef} role="log" aria-live="polite" aria-label={t('Hội thoại với MapAI')} className="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar">
               <AnimatePresence initial={false}>
                 {messages.map((msg) => (
                   <motion.div key={msg.id} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className={`flex w-full ${msg.type === 'user' ? 'justify-end' : 'justify-start'}`}>
@@ -549,8 +563,8 @@ const MapPage = () => {
                         <div className={`px-5 py-4 rounded-3xl text-sm leading-relaxed shadow-xl ${
                           msg.type === 'user' ? 'bg-blue-600 text-white rounded-tr-none' : 'bg-white/[0.03] border border-white/10 text-gray-200 rounded-bl-none backdrop-blur-md'
                         }`}>
-                          {msg.text}
-                          {msg.type === 'ai' && <button type="button" className="voice-replay" aria-label={voice.language === 'en-US' ? 'Replay response' : 'Nghe lại câu trả lời'} onClick={() => { void voice.assistant.speak(msg.text, { language: msg.language || 'vi-VN', offline: network.offline, manual: true }); }}><Volume2 size={14} /></button>}
+                          {msg.greeting ? t(msg.text) : msg.text}
+                          {msg.type === 'ai' && <button type="button" className="voice-replay" aria-label={voice.language === 'en-US' ? 'Replay response' : 'Nghe lại câu trả lời'} onClick={() => { void voice.assistant.speak(msg.greeting ? t(msg.text) : msg.text, { language: msg.language || voice.language, offline: network.offline, manual: true }); }}><Volume2 size={14} /></button>}
                           {msg.places?.length > 0 && <div className="mt-3 space-y-2">
                             {msg.places.map(place => <article key={place.canonicalId || place.id} className="p-3 rounded-xl bg-blue-500/10 border border-blue-400/20 text-xs space-y-2">
                               <div className="flex gap-2 items-center"><div className="p-3 rounded-lg bg-indigo-500/15 text-indigo-300"><PlaceAvatar place={place} size={24} /></div><div className="min-w-0"><span className="block font-semibold">{place.name}</span><SourceBadge place={place} /></div></div>
@@ -559,7 +573,7 @@ const MapPage = () => {
                                 lastAiPlace.current = place; mapRef.current?.dismissDetails();
                                 mapRef.current?.flyTo({ center: [place.lng, place.lat], zoom: 17, showMarker: false });
                                 mapRef.current?.showPlace(place); if (isMobile) setIsChatCollapsed(true);
-                              }}>Mở trên bản đồ</button><button className="community-secondary text-xs" onClick={() => { lastAiPlace.current = place; mapRef.current?.startDirections(place); if (isMobile) setIsChatCollapsed(true); }}>Chỉ đường</button></div>
+                              }}>{t('Mở trên bản đồ')}</button><button className="community-secondary text-xs" onClick={() => { lastAiPlace.current = place; mapRef.current?.startDirections(place); if (isMobile) setIsChatCollapsed(true); }}>{t("Chỉ đường")}</button></div>
                               {place.sourceType === 'openstreetmap' && <p className="text-[10px] text-slate-400">Thông tin lưu trên thiết bị; đường offline phụ thuộc phạm vi gói đã tải.</p>}
                             </article>)}
                           </div>}
@@ -569,7 +583,7 @@ const MapPage = () => {
                               onClick={() => handleFlyTo(msg.location)}
                               className="mt-4 w-full flex items-center justify-center gap-2 py-2.5 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/30 rounded-xl text-blue-400 text-[10px] font-black uppercase tracking-widest transition-all"
                             >
-                              <MapPin size={12} /> Xem Trên Bản Đồ
+                              <MapPin size={12} /> {t("Xem Trên Bản Đồ")}
                             </motion.button>
                           )}
                         </div>
@@ -578,10 +592,10 @@ const MapPage = () => {
                         <div className="flex flex-wrap gap-2 mt-2 ml-11">
                           {msg.suggestions.map((s, i) => (
                             <button
-                              key={i} onClick={() => handleSend(null, s)}
+                              key={i} onClick={() => handleSend(null, msg.greeting ? t(s) : s)}
                               className="px-3 py-1.5 bg-white/5 hover:bg-blue-500/20 border border-white/10 hover:border-blue-500/30 rounded-full text-[10px] text-gray-400 hover:text-blue-400 transition-all font-medium"
                             >
-                              {s}
+                              {msg.greeting ? t(s) : s}
                             </button>
                           ))}
                         </div>
@@ -613,7 +627,7 @@ const MapPage = () => {
                   placeholder={voice.language === 'en-US' ? 'Ask MapAI...' : 'Hỏi trợ lý MapAI...'}
                   className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-4 pl-12 pr-14 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-[13px] text-white placeholder:text-gray-600"
                 />
-                <button type="submit" aria-label="Gửi câu hỏi" disabled={!input.trim() || isAiLoading} className="absolute right-2 top-1/2 -translate-y-1/2 p-2.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-30 disabled:grayscale text-white rounded-xl transition-all shadow-lg shadow-blue-500/30">
+                <button type="submit" aria-label={t('Gửi câu hỏi')} disabled={!input.trim() || isAiLoading} className="absolute right-2 top-1/2 -translate-y-1/2 p-2.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-30 disabled:grayscale text-white rounded-xl transition-all shadow-lg shadow-blue-500/30">
                   <Send className="w-4 h-4" />
                 </button>
               </form>
@@ -629,9 +643,9 @@ const MapPage = () => {
         setSavedOpen(false); setIsChatCollapsed(true); mapRef.current?.startDirections(place);
       }} />}
       {!hasApi && <p className="sr-only">Bản demo chưa có URL backend; đang dùng dữ liệu cục bộ.</p>}
-      {showContributions && mode === 'online' && <div className="community-overlay" role="dialog" aria-modal="true" aria-label="Đóng góp của tôi">
-        <div className="community-dialog space-y-4"><header className="flex justify-between items-center gap-3"><h2 className="text-xl font-bold">Đóng góp của tôi</h2>
-          <button className="community-secondary" aria-label="Đóng danh sách đóng góp" onClick={() => setShowContributions(false)}><X size={20} /></button></header>
+      {showContributions && mode === 'online' && <div className="community-overlay" role="dialog" aria-modal="true" aria-label={t('Đóng góp của tôi')}>
+        <div className="community-dialog space-y-4"><header className="flex justify-between items-center gap-3"><h2 className="text-xl font-bold">{t('Đóng góp của tôi')}</h2>
+          <button className="community-secondary" aria-label={t('Đóng danh sách đóng góp')} onClick={() => setShowContributions(false)}><X size={20} /></button></header>
           <ContributionList onView={place => {
             setShowContributions(false);
             mapRef.current?.flyTo({ center: [place.longitude, place.latitude], zoom: 17, title: place.title });

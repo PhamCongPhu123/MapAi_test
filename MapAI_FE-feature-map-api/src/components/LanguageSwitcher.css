@@ -1,0 +1,35 @@
+.mapai-language {
+  position: relative;
+  display: inline-flex;
+  min-width: 57px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  padding-left: 6px;
+  border: 1px solid #425978;
+  border-radius: 9px;
+  color: #dceaff;
+  background: #16263d;
+}
+
+.mapai-language select {
+  min-height: 40px;
+  width: 100%;
+  padding: 0 5px 0 2px;
+  border: 0;
+  outline: none;
+  color: inherit;
+  background: inherit;
+  font: 750 0.72rem/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.mapai-language:focus-within {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.mapai-language option {
+  color: #eef6ff;
+  background: #152238;
+}
