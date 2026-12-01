@@ -1,9 +1,10 @@
+import FeatureHeader from '../components/FeatureHeader'
+import { useI18n } from '../i18n/useI18n'
 import { CameraSource } from '@capacitor/camera'
 import { Capacitor } from '@capacitor/core'
-import { ArrowLeft, Camera, Clock3, CloudOff, ImagePlus, Languages, ScanText, Signpost, Utensils } from 'lucide-react'
+import { Camera, Clock3, CloudOff, ImagePlus, Languages, ScanText, Signpost, Utensils } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Link } from 'react-router-dom'
 import { readRateSnapshot } from '../features/offline-toolkit/storage'
 import { translatePhoto } from '../features/visual-translator/api'
 import { SCAN_MODES } from '../features/visual-translator/config'
@@ -30,6 +31,7 @@ function subscribeToNetwork(callback) {
 const readNetwork = () => navigator.onLine
 
 export default function VisualTranslator() {
+  const { t } = useI18n()
   const online = useSyncExternalStore(subscribeToNetwork, readNetwork)
   const [mode, setMode] = useState('menu')
   const [photo, setPhoto] = useState(null)
@@ -86,7 +88,7 @@ export default function VisualTranslator() {
       const next = await read()
       if (!task.signal.aborted && next) setPhoto(next)
     } catch (failure) {
-      if (!task.signal.aborted) setError(failure.message || 'Chưa mở được ảnh. Hãy thử lại.')
+      if (!task.signal.aborted) setError(failure.message || "Chưa mở được ảnh. Hãy thử lại.")
     } finally {
       if (work.current === task) {
         work.current = null
@@ -138,7 +140,7 @@ export default function VisualTranslator() {
       try {
         next.id = await saveScan(next)
       } catch {
-        if (!task.signal.aborted) setSaveError('Bản dịch đã có. Thiết bị chưa lưu được lượt quét để xem ngoại tuyến.')
+        if (!task.signal.aborted) setSaveError("Bản dịch đã có. Thiết bị chưa lưu được lượt quét để xem ngoại tuyến.")
       }
       if (!task.signal.aborted) {
         setScan(next)
@@ -146,9 +148,9 @@ export default function VisualTranslator() {
       }
     } catch (failure) {
       if (work.current === task) {
-        if (task.signal.aborted) setError('Dịch ảnh mất quá nhiều thời gian. Hãy thử lại.')
-        else if (failure instanceof TypeError) setError('Chưa kết nối được dịch vụ dịch ảnh. Hãy thử lại khi có mạng.')
-        else setError(failure.message || 'Chưa dịch được ảnh. Hãy thử lại.')
+        if (task.signal.aborted) setError("Dịch ảnh mất quá nhiều thời gian. Hãy thử lại.")
+        else if (failure instanceof TypeError) setError("Chưa kết nối được dịch vụ dịch ảnh. Hãy thử lại khi có mạng.")
+        else setError(failure.message || "Chưa dịch được ảnh. Hãy thử lại.")
       }
     } finally {
       window.clearTimeout(timer)
@@ -166,62 +168,54 @@ export default function VisualTranslator() {
   }
 
   return (
-    <div className="vt-page">
-      <header className="vt-top">
-        <div>
-          <Link to="/" aria-label="Về trang chủ MapAI"><ArrowLeft size={19} aria-hidden="true" /> MapAI</Link>
-          <span className="vt-language"><Languages size={18} aria-hidden="true" /> Việt – Anh</span>
-        </div>
-      </header>
+    <div className="vt-page mapai-feature">
+      <FeatureHeader status={t("Việt – Anh")} icon={Languages} live={false} />
       <main className="vt-main">
         <div className="vt-heading">
           <div>
-            <h1>Quét dịch thực đơn <span>&amp; biển báo</span></h1>
-            <p>Đọc thực đơn và biển báo ở Đà Nẵng bằng tiếng Việt và tiếng Anh.</p>
+            <h1>{t("Quét dịch thực đơn")} <span>{t("& biển báo")}</span></h1>
+            <p>{t("Đọc thực đơn và biển báo ở Đà Nẵng bằng tiếng Việt và tiếng Anh.")}</p>
           </div>
           <button type="button" className="vt-button vt-history-button" onClick={() => setHistoryOpen(true)}>
-            <Clock3 size={19} aria-hidden="true" />
-            Lịch sử đã quét
-            {history?.scans.length > 0 && <span className="vt-count">{history.scans.length}</span>}
+            <Clock3 size={19} aria-hidden="true" />{t("Lịch sử đã quét")} {history?.scans.length > 0 && <span className="vt-count">{history.scans.length}</span>}
           </button>
         </div>
 
         <div className="vt-layout">
-          <section className="vt-panel" aria-label="Ảnh cần dịch">
+          <section className="vt-panel" aria-label={t("Ảnh cần dịch")}>
             {online ? (
               <>
-                <div className="vt-mode" role="group" aria-label="Chế độ quét">
+                <div className="vt-mode" role="group" aria-label={t("Chế độ quét")}>
                   {modes.map(([kind, Icon]) => (
                     <button key={kind} type="button" aria-pressed={mode === kind} disabled={Boolean(busy)}
                       onClick={() => { setMode(kind); setError('') }}>
-                      <Icon size={18} aria-hidden="true" /> {SCAN_MODES[kind]}
+                      <Icon size={18} aria-hidden="true" /> {t(SCAN_MODES[kind])}
                     </button>
                   ))}
                 </div>
                 <div className="vt-capture">
                   <div className="vt-frame">
-                    {photo ? <img src={photo.preview} alt="Ảnh sẽ gửi để dịch" /> : (
+                    {photo ? <img src={photo.preview} alt={t("Ảnh sẽ gửi để dịch")} /> : (
                       <>
                         <Viewfinder />
                         <div className="vt-frame-instructions">
                           <ScanText size={38} aria-hidden="true" />
-                          <p>{mode === 'menu' ? 'Chụp rõ tên món và giá' : 'Chụp trọn nội dung trên biển'}</p>
+                          <p>{mode === 'menu' ? t("Chụp rõ tên món và giá") : t("Chụp trọn nội dung trên biển")}</p>
                         </div>
                       </>
                     )}
                     {busy && (
                       <div className="vt-processing">
                         {busy === 'translating' && <div className="vt-scan-line" aria-hidden="true" />}
-                        <p role="status">{busy === 'translating' ? 'Gemini đang đọc và dịch chữ…' : 'Đang chuẩn bị ảnh…'}</p>
+                        <p role="status">{busy === 'translating' ? t("Gemini đang đọc và dịch chữ…") : t("Đang chuẩn bị ảnh…")}</p>
                       </div>
                     )}
                   </div>
                   <div className="vt-capture-controls">
                     <button type="button" className="vt-button vt-pick" disabled={Boolean(busy)} onClick={pickPhoto}>
-                      <ImagePlus size={19} aria-hidden="true" /> Chọn ảnh
-                    </button>
+                      <ImagePlus size={19} aria-hidden="true" /> {t("Chọn ảnh")} </button>
                     <button type="button" className="vt-button vt-open-camera" disabled={Boolean(busy)} onClick={openCamera}>
-                      <Camera size={19} aria-hidden="true" /> {photo ? 'Chụp lại' : 'Chụp ảnh'}
+                      <Camera size={19} aria-hidden="true" /> {photo ? t("Chụp lại") : t("Chụp ảnh")}
                     </button>
                   </div>
                 </div>
@@ -230,24 +224,23 @@ export default function VisualTranslator() {
                 {photo && (
                   <div className="vt-submit">
                     <button type="button" className="vt-button vt-primary" onClick={() => void analyze()} disabled={Boolean(busy)}>
-                      <Languages size={19} aria-hidden="true" /> Dịch ảnh
-                    </button>
-                    <p>Ảnh được gửi tới Gemini khi bạn bấm Dịch ảnh. Thiết bị lưu bản dịch và ảnh thu nhỏ.</p>
+                      <Languages size={19} aria-hidden="true" /> {t("Dịch ảnh")} </button>
+                    <p>{t("Ảnh được gửi tới Gemini khi bạn bấm Dịch ảnh. Thiết bị lưu bản dịch và ảnh thu nhỏ.")}</p>
                   </div>
                 )}
               </>
             ) : (
               <div className="vt-offline" role="status">
                 <CloudOff size={26} aria-hidden="true" />
-                <h2>Đang ngoại tuyến</h2>
-                <p>Cần Internet để dịch ảnh mới. Bạn vẫn có thể mở lịch sử đã quét.</p>
+                <h2>{t("Đang ngoại tuyến")}</h2>
+                <p>{t("Cần Internet để dịch ảnh mới. Bạn vẫn có thể mở lịch sử đã quét.")}</p>
               </div>
             )}
-            {error && <p className="vt-error" role="alert">{error}</p>}
+            {error && <p className="vt-error" role="alert">{t(error)}</p>}
           </section>
 
           <div ref={results} className="vt-results-wrap" aria-busy={busy === 'translating'}>
-            {saveError && <p className="vt-error" role="alert">{saveError}</p>}
+            {saveError && <p className="vt-error" role="alert">{t(saveError)}</p>}
             <ScanResults key={scan?.id ?? scan?.savedAt ?? 'empty'} scan={scan} online={online} />
           </div>
         </div>

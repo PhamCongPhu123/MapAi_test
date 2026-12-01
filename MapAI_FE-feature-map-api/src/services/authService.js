@@ -1,5 +1,21 @@
 import API_BASE_URL, { request, saveTokens, clearTokens, decodeToken } from './api';
 
+const authMessages = {
+  'Invalid credentials': 'Email hoặc mật khẩu không đúng.',
+  'Account not active': 'Tài khoản chưa được kích hoạt.',
+  'Email already exists': 'Email này đã được đăng ký.',
+  'User not found': 'Không tìm thấy tài khoản.',
+  'Verification token expired': 'Liên kết xác thực đã hết hạn.',
+  'Invalid verification token': 'Liên kết xác thực không hợp lệ.',
+  'Reset token expired': 'Liên kết đặt lại mật khẩu đã hết hạn.',
+  'Invalid reset token': 'Liên kết đặt lại mật khẩu không hợp lệ.',
+};
+
+async function authFailure(response, fallback) {
+  const body = await response.json().catch(() => null);
+  return new Error(authMessages[body?.message] || fallback);
+}
+
 /**
  * API Auth
  */
@@ -12,8 +28,7 @@ export const authApi = {
     });
     
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.detail || 'Đăng nhập thất bại');
+      throw await authFailure(response, 'Đăng nhập thất bại');
     }
     
     const data = await response.json();
@@ -42,8 +57,7 @@ export const authApi = {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.detail || 'Đăng ký thất bại');
+      throw await authFailure(response, 'Đăng ký thất bại');
     }
 
     return await response.json();
@@ -73,8 +87,7 @@ export const authApi = {
       headers: { 'Content-Type': 'application/json' }
     });
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.detail || 'Xác thực email thất bại');
+      throw await authFailure(response, 'Xác thực email thất bại');
     }
     return response;
   },
@@ -87,8 +100,7 @@ export const authApi = {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.detail || 'Đăng nhập Google thất bại');
+      throw await authFailure(response, 'Đăng nhập Google thất bại');
     }
 
     const data = await response.json();
@@ -106,8 +118,7 @@ export const authApi = {
       body: JSON.stringify(data)
     });
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.detail || 'Đặt lại mật khẩu thất bại');
+      throw await authFailure(response, 'Đặt lại mật khẩu thất bại');
     }
     return response;
   }

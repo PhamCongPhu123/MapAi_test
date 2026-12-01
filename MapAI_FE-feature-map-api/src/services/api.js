@@ -48,6 +48,12 @@ export const decodeToken = (token) => {
   }
 };
 
+export function localAccountId() {
+  const token = localStorage.getItem('accessToken');
+  const id = token && decodeToken(token)?.id;
+  return typeof id === 'string' && id ? id : null;
+}
+
 let pendingRefresh;
 
 function refreshSession({ userId, refreshToken }) {

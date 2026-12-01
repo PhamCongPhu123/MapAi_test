@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n'
 import React, { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, CheckCircle, AlertCircle, Info, Loader2 } from 'lucide-react';
@@ -46,6 +47,9 @@ export const ToastProvider = ({ children }) => {
 
 const ToastItem = ({ toast, onRemove }) => {
   const { id, message, type } = toast;
+  const { t } = useI18n();
+  const text = typeof message === 'function' ? message(t) : t(message);
+  const labels = { success: 'Thành công', error: 'Lỗi', info: 'Thông tin', loading: 'Đang tải…' };
 
   const icons = {
     success: <CheckCircle className="text-emerald-400" size={18} />,
@@ -65,11 +69,11 @@ const ToastItem = ({ toast, onRemove }) => {
     <div className={`flex items-center gap-4 px-5 py-4 rounded-2xl border backdrop-blur-2xl shadow-2xl min-w-[300px] max-w-[450px] ${bgColors[type]}`}>
       <div className="shrink-0">{icons[type]}</div>
       <div className="flex-1">
-        <p className="text-[11px] font-black uppercase tracking-widest text-white/40 mb-1">{type}</p>
-        <p className="text-[13px] font-bold text-white leading-tight">{message}</p>
+        <p className="text-[11px] font-black uppercase tracking-widest text-white/40 mb-1">{t(labels[type])}</p>
+        <p className="text-[13px] font-bold text-white leading-tight">{text}</p>
       </div>
       <button 
-        onClick={() => onRemove(id)}
+        aria-label={t("Đóng thông báo")} onClick={() => onRemove(id)}
         className="p-1 hover:bg-white/10 rounded-lg text-white/30 hover:text-white transition-all"
       >
         <X size={14} />

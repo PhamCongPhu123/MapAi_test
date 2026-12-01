@@ -1,7 +1,8 @@
+import { useI18n } from '../i18n/useI18n'
 import { TRIP_PLANNER_PATH } from '../features/trip-planner/config'
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence, useScroll, useTransform, useInView } from 'framer-motion'
+import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion'
 import { useAuth } from '../hooks/useAuth'
 import { 
   MessageSquare, 
@@ -89,9 +90,9 @@ const FAQItem = ({ question, answer }) => {
 };
 
 function Home() {
+  const { t } = useI18n()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const scrollRef = useRef(null)
   const { scrollYProgress } = useScroll()
   
   const heroOpacity = useTransform(scrollYProgress, [0, 0.2], [1, 0])
@@ -104,12 +105,12 @@ function Home() {
   }, [user, navigate]);
 
   const testimonials = [
-    { text: "MapAI đã thay đổi hoàn toàn cách tôi khám phá thành phố. Chỉ cần hỏi và đi!", author: "Hoàng Minh", role: "Food Reviewer", avatar: "HM", color: "from-blue-500 to-cyan-500" },
-    { text: "Tính năng chỉ đường AI thực sự thông minh, tránh kẹt xe và đưa tôi qua cung đường đẹp.", author: "Thanh Trúc", role: "Digital Nomad", avatar: "TT", color: "from-indigo-500 to-purple-500" },
-    { text: "Giao diện 3D tuyệt đẹp, AI hiểu ý tôi dù tôi hỏi những câu rất mơ hồ.", author: "Anh Tuấn", role: "Travel Blogger", avatar: "AT", color: "from-emerald-500 to-teal-500" },
-    { text: "Tôi tìm thấy những quán ẩn mình mà ngay cả dân địa phương cũng ít biết.", author: "Lan Hương", role: "Photographer", avatar: "LH", color: "from-rose-500 to-orange-500" },
-    { text: "Một công cụ không thể thiếu cho mỗi chuyến đi cuối tuần tại Đà Nẵng.", author: "Quốc Bảo", role: "Student", avatar: "QB", color: "from-amber-500 to-yellow-500" },
-    { text: "Độ chính xác về thời gian thực khiến tôi cực kỳ yên tâm khi di chuyển.", author: "Minh Thư", role: "Office Worker", avatar: "MT", color: "from-blue-600 to-indigo-600" },
+    { text: t("MapAI đã thay đổi hoàn toàn cách tôi khám phá thành phố. Chỉ cần hỏi và đi!"), author: "Hoàng Minh", role: t("Người đánh giá ẩm thực"), avatar: "HM", color: "from-blue-500 to-cyan-500" },
+    { text: t("Tính năng chỉ đường AI thực sự thông minh, tránh kẹt xe và đưa tôi qua cung đường đẹp."), author: "Thanh Trúc", role: t("Người làm việc từ xa"), avatar: "TT", color: "from-indigo-500 to-purple-500" },
+    { text: t("Giao diện 3D tuyệt đẹp, AI hiểu ý tôi dù tôi hỏi những câu rất mơ hồ."), author: "Anh Tuấn", role: t("Blogger du lịch"), avatar: "AT", color: "from-emerald-500 to-teal-500" },
+    { text: t("Tôi tìm thấy những quán ẩn mình mà ngay cả dân địa phương cũng ít biết."), author: "Lan Hương", role: t("Nhiếp ảnh gia"), avatar: "LH", color: "from-rose-500 to-orange-500" },
+    { text: t("Một công cụ không thể thiếu cho mỗi chuyến đi cuối tuần tại Đà Nẵng."), author: "Quốc Bảo", role: t("Sinh viên"), avatar: "QB", color: "from-amber-500 to-yellow-500" },
+    { text: t("Độ chính xác về thời gian thực khiến tôi cực kỳ yên tâm khi di chuyển."), author: "Minh Thư", role: t("Nhân viên văn phòng"), avatar: "MT", color: "from-blue-600 to-indigo-600" },
   ]
 
   return (
@@ -131,23 +132,19 @@ function Home() {
             className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 mb-8 backdrop-blur-md shadow-[0_0_20px_rgba(59,130,246,0.1)] cursor-default"
           >
             <Sparkles size={12} className="text-blue-400 animate-pulse" />
-            <span className="text-[9px] font-black uppercase tracking-[0.3em] text-blue-400">Next Gen AI Mapping Engine</span>
+            <span className="text-[9px] font-black uppercase tracking-[0.3em] text-blue-400">{t("Công nghệ bản đồ AI thế hệ mới")}</span>
           </motion.div>
 
           <h1 className="text-5xl md:text-7xl lg:text-8xl font-black mb-6 leading-[1] tracking-tighter text-white">
-            Đà Nẵng <br />
+            {t("Đà Nẵng")} <br />
             <motion.span 
               animate={{ backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"] }}
               transition={{ duration: 5, repeat: Infinity, ease: "linear" }}
               className="bg-gradient-to-r from-blue-400 via-indigo-500 to-violet-600 bg-[length:200%_auto] bg-clip-text text-transparent italic"
-            >
-              Thông minh
-            </motion.span>
+            >{t("Thông minh")} </motion.span>
           </h1>
 
-          <p className="text-base md:text-xl text-slate-400 max-w-2xl mx-auto mb-10 leading-relaxed font-medium">
-            Cuộc cách mạng bản đồ số. Trò chuyện trực tiếp với AI để điều khiển bản đồ, tìm kiếm địa điểm và lên kế hoạch hành trình hoàn hảo.
-          </p>
+          <p className="text-base md:text-xl text-slate-400 max-w-2xl mx-auto mb-10 leading-relaxed font-medium">{t("Cuộc cách mạng bản đồ số. Trò chuyện trực tiếp với AI để điều khiển bản đồ, tìm kiếm địa điểm và lên kế hoạch hành trình hoàn hảo.")} </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-20">
             <motion.button 
@@ -157,7 +154,7 @@ function Home() {
               className="w-full sm:w-auto px-10 py-4 bg-blue-600 text-white text-sm font-black rounded-xl flex items-center justify-center gap-2 group relative overflow-hidden"
             >
               <div className="absolute inset-0 bg-white/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-500"></div>
-              <span className="relative z-10">Bắt đầu ngay</span>
+              <span className="relative z-10">{t("Bắt đầu ngay")}</span>
               <MessageSquare className="w-4 h-4 group-hover:rotate-12 transition-transform" />
             </motion.button>
             <motion.button 
@@ -166,7 +163,7 @@ function Home() {
               onClick={() => navigate("/explore")}
               className="w-full sm:w-auto px-10 py-4 bg-white/5 text-white text-sm font-black rounded-xl border border-white/10 backdrop-blur-md flex items-center justify-center gap-2 group"
             >
-              <span>Khám phá Đà Nẵng</span>
+              <span>{t("Khám phá Đà Nẵng")}</span>
               <Compass className="w-4 h-4 group-hover:text-blue-400 transition-colors" />
             </motion.button>
             <button
@@ -174,9 +171,7 @@ function Home() {
               onClick={() => navigate(TRIP_PLANNER_PATH)}
               className="w-full sm:w-auto px-6 py-4 bg-teal-800 text-white text-sm font-black rounded-xl flex items-center justify-center gap-2 hover:bg-teal-700"
             >
-              <Sparkles className="w-4 h-4" aria-hidden="true" />
-              Lập lịch trình
-            </button>
+              <Sparkles className="w-4 h-4" aria-hidden="true" />{t("Lập lịch trình")} </button>
           </div>
 
           {/* Interactive Preview */}
@@ -196,22 +191,21 @@ function Home() {
                 </div>
                 <div className="px-4 py-1.5 rounded-full bg-slate-950/50 border border-white/10 flex items-center gap-2">
                   <div className="w-1 h-1 bg-blue-500 rounded-full animate-pulse"></div>
-                  <span className="text-[7px] font-black text-slate-500 uppercase tracking-widest">Neural Engine v2.0</span>
+                  <span className="text-[7px] font-black text-slate-500 uppercase tracking-widest">{t("Công cụ AI v2.0")}</span>
                 </div>
               </div>
               
               <div className="grid lg:grid-cols-3 h-[400px]">
                 <div className="col-span-1 border-r border-white/5 p-6 flex flex-col gap-4 text-left bg-slate-950/20">
                   <div className="bg-blue-600/10 border border-blue-500/20 p-4 rounded-2xl rounded-tl-none">
-                    <p className="text-[11px] text-blue-100 font-bold">Chào mừng! Bạn muốn khám phá nơi nào tại Đà Nẵng hôm nay?</p>
+                    <p className="text-[11px] text-blue-100 font-bold">{t("Chào mừng! Bạn muốn khám phá nơi nào tại Đà Nẵng hôm nay?")}</p>
                   </div>
                   <div className="bg-white/5 p-4 rounded-2xl rounded-tr-none self-end border border-white/10">
                     <p className="text-[11px] text-slate-300 font-bold flex items-center gap-2 italic">
-                      <Zap size={10} className="text-yellow-500" /> Điểm ngắm hoàng hôn đẹp nhất?
-                    </p>
+                      <Zap size={10} className="text-yellow-500" /> {t("Điểm ngắm hoàng hôn đẹp nhất?")} </p>
                   </div>
                   <div className="mt-auto relative">
-                    <div className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-3 text-[10px] text-slate-500">Đang phân tích tọa độ...</div>
+                    <div className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-3 text-[10px] text-slate-500">{t("Đang phân tích tọa độ...")}</div>
                   </div>
                 </div>
                 <div className="col-span-2 relative bg-slate-800/30">
@@ -234,7 +228,7 @@ function Home() {
       {/* Trust Bar */}
       <section className="py-12 border-y border-white/5 bg-white/2 backdrop-blur-md relative z-10">
         <div className="max-w-7xl mx-auto px-6 overflow-hidden">
-          <p className="text-center text-[8px] font-black uppercase tracking-[0.4em] text-slate-600 mb-8">Đối tác chiến lược</p>
+          <p className="text-center text-[8px] font-black uppercase tracking-[0.4em] text-slate-600 mb-8">{t("Đối tác chiến lược")}</p>
           <div className="flex flex-wrap justify-center items-center gap-10 md:gap-16 opacity-30">
             {['Danang Tourism', 'SmartCity Hub', 'NeuralMaps', 'V-Travel', 'TechCorp'].map((brand) => (
               <span key={brand} className="text-lg font-black italic tracking-tighter text-white hover:text-blue-400 transition-colors cursor-default">{brand}</span>
@@ -251,8 +245,8 @@ function Home() {
             whileInView={{ opacity: 1, x: 0 }}
             className="max-w-xl text-left"
           >
-            <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight mb-4 uppercase">Đơn giản & Thông minh</h2>
-            <p className="text-slate-400 font-bold text-sm leading-relaxed">Chúng tôi tối ưu hóa mọi trải nghiệm để bạn chỉ cần tập trung khám phá thành phố.</p>
+            <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight mb-4 uppercase">{t("Đơn giản & Thông minh")}</h2>
+            <p className="text-slate-400 font-bold text-sm leading-relaxed">{t("Chúng tôi tối ưu hóa mọi trải nghiệm để bạn chỉ cần tập trung khám phá thành phố.")}</p>
           </motion.div>
           <div className="flex gap-3">
             {[1, 2, 3].map(n => (
@@ -270,9 +264,9 @@ function Home() {
 
         <div className="grid md:grid-cols-3 gap-6">
           {[
-            { icon: <MousePointerClick size={24} />, title: "1. Đặt câu hỏi", desc: "Sử dụng ngôn ngữ tự nhiên như đang trò chuyện với một người bạn địa phương.", step: "INPUT" },
-            { icon: <BrainCircuit size={24} />, title: "2. Phân tích AI", desc: "Neural Engine xử lý hàng triệu điểm dữ liệu thời gian thực để lọc kết quả tối ưu.", step: "PROCESS" },
-            { icon: <MapPinned size={24} />, title: "3. Trải nghiệm", desc: "Mọi thứ hiển thị sống động trên bản đồ 3D cùng lộ trình di chuyển hoàn hảo.", step: "NAVIGATE" }
+            { icon: <MousePointerClick size={24} />, title: t("1. Đặt câu hỏi"), desc: t("Sử dụng ngôn ngữ tự nhiên như đang trò chuyện với một người bạn địa phương."), step: t("Nhập yêu cầu") },
+            { icon: <BrainCircuit size={24} />, title: t("2. Phân tích AI"), desc: t("Neural Engine xử lý hàng triệu điểm dữ liệu thời gian thực để lọc kết quả tối ưu."), step: t("Xử lý") },
+            { icon: <MapPinned size={24} />, title: t("3. Trải nghiệm"), desc: t("Mọi thứ hiển thị sống động trên bản đồ 3D cùng lộ trình di chuyển hoàn hảo."), step: t("Dẫn đường") }
           ].map((item, idx) => (
             <motion.div 
               key={idx}
@@ -300,15 +294,15 @@ function Home() {
           whileInView={{ opacity: 1 }}
           className="text-center mb-16"
         >
-          <h2 className="text-3xl md:text-5xl font-black text-white tracking-tight mb-4 uppercase">Công nghệ lõi</h2>
+          <h2 className="text-3xl md:text-5xl font-black text-white tracking-tight mb-4 uppercase">{t("Công nghệ lõi")}</h2>
           <div className="h-1 w-16 bg-blue-600 mx-auto rounded-full"></div>
         </motion.div>
 
         <div className="grid md:grid-cols-3 gap-6">
           {[
-            { icon: <Cpu size={32} />, title: "Neural Logic", desc: "Hệ thống hiểu ngữ cảnh và cảm xúc đằng sau mỗi yêu cầu tìm kiếm của bạn.", color: "blue" },
-            { icon: <Navigation2 size={32} />, title: "Dynamic Sync", desc: "Đồng bộ hóa tức thì dữ liệu giao thông, sự kiện và thời tiết trên toàn Đà Nẵng.", color: "indigo" },
-            { icon: <ShieldCheck size={32} />, title: "Privacy First", desc: "Mã hóa đầu cuối mọi thông tin cá nhân và lịch sử di chuyển của người dùng.", color: "purple" }
+            { icon: <Cpu size={32} />, title: t("Nhận diện ngữ cảnh"), desc: t("Hệ thống hiểu ngữ cảnh và cảm xúc đằng sau mỗi yêu cầu tìm kiếm của bạn."), color: "blue" },
+            { icon: <Navigation2 size={32} />, title: t("Đồng bộ thời gian thực"), desc: t("Đồng bộ hóa tức thì dữ liệu giao thông, sự kiện và thời tiết trên toàn Đà Nẵng."), color: "indigo" },
+            { icon: <ShieldCheck size={32} />, title: t("Quyền riêng tư"), desc: t("Mã hóa đầu cuối mọi thông tin cá nhân và lịch sử di chuyển của người dùng."), color: "purple" }
           ].map((feature, idx) => (
             <motion.div 
               key={idx}
@@ -336,10 +330,10 @@ function Home() {
         <div className="max-w-7xl mx-auto px-6 relative z-10">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
             {[
-              { icon: <Users size={20} />, value: "100k+", label: "ACTIVE USERS" },
-              { icon: <Globe size={20} />, value: "500+", label: "HOT SPOTS" },
-              { icon: <Star size={20} />, value: "4.9/5", label: "USER RATING" },
-              { icon: <Zap size={20} />, value: "99.9%", label: "ACCURACY" }
+              { icon: <Users size={20} />, value: "100k+", label: t("Người dùng đang hoạt động") },
+              { icon: <Globe size={20} />, value: "500+", label: t("Điểm đến nổi bật") },
+              { icon: <Star size={20} />, value: "4.9/5", label: t("Đánh giá người dùng") },
+              { icon: <Zap size={20} />, value: "99.9%", label: t("Độ chính xác") }
             ].map((stat, idx) => (
               <motion.div 
                 key={idx}
@@ -359,8 +353,8 @@ function Home() {
       {/* "Flying" Testimonials Section */}
       <section className="py-24 relative overflow-hidden z-10">
         <div className="text-center mb-16 px-6">
-          <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight mb-4 uppercase">Cộng đồng tin cậy</h2>
-          <p className="text-slate-500 font-bold text-sm">Hàng ngàn người đang thay đổi cách họ di chuyển mỗi ngày.</p>
+          <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight mb-4 uppercase">{t("Cộng đồng tin cậy")}</h2>
+          <p className="text-slate-500 font-bold text-sm">{t("Hàng ngàn người đang thay đổi cách họ di chuyển mỗi ngày.")}</p>
         </div>
 
         {/* Marquee Row 1 */}
@@ -431,13 +425,11 @@ function Home() {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             className="text-3xl font-black text-white text-center mb-12 uppercase"
-          >
-            Thắc mắc phổ biến
-          </motion.h2>
+          >{t("Thắc mắc phổ biến")} </motion.h2>
           <div className="space-y-1">
-            <FAQItem question="MapAI lấy dữ liệu từ đâu?" answer="Chúng tôi kết hợp API từ các nền tảng bản đồ hàng đầu cùng dữ liệu thời gian thực từ mạng lưới cảm biến Smart City Đà Nẵng." />
-            <FAQItem question="Dữ liệu di chuyển của tôi có an toàn?" answer="Tuyệt đối. Mọi lịch sử tìm kiếm được ẩn danh hóa và mã hóa 256-bit trước khi lưu trữ." />
-            <FAQItem question="AI có hỗ trợ tiếng Anh không?" answer="Có, hệ thống hỗ trợ đa ngôn ngữ bao gồm Tiếng Việt, Tiếng Anh và Tiếng Nhật để phục vụ khách du lịch." />
+            <FAQItem question={t("MapAI lấy dữ liệu từ đâu?")} answer={t("Chúng tôi kết hợp API từ các nền tảng bản đồ hàng đầu cùng dữ liệu thời gian thực từ mạng lưới cảm biến Smart City Đà Nẵng.")} />
+            <FAQItem question={t("Dữ liệu di chuyển của tôi có an toàn?")} answer={t("Tuyệt đối. Mọi lịch sử tìm kiếm được ẩn danh hóa và mã hóa 256-bit trước khi lưu trữ.")} />
+            <FAQItem question={t("AI có hỗ trợ tiếng Anh không?")} answer={t("Có. Bạn có thể chuyển giữa tiếng Việt và tiếng Anh trong giao diện MapAI.")} />
           </div>
         </div>
       </section>
@@ -451,21 +443,19 @@ function Home() {
         >
           <div className="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10" />
           <div className="relative z-10">
-            <h2 className="text-4xl md:text-6xl font-black text-white mb-6 tracking-tighter uppercase leading-none">Cùng định nghĩa <br /> lại bản đồ</h2>
-            <p className="text-lg text-blue-100 mb-10 max-w-xl mx-auto font-medium opacity-90">Tham gia cộng đồng MapAI ngay hôm nay để nhận quyền truy cập các tính năng Beta mới nhất.</p>
+            <h2 className="text-4xl md:text-6xl font-black text-white mb-6 tracking-tighter uppercase leading-none">{t("Cùng định nghĩa")} <br /> {t("lại bản đồ")}</h2>
+            <p className="text-lg text-blue-100 mb-10 max-w-xl mx-auto font-medium opacity-90">{t("Tham gia cộng đồng MapAI ngay hôm nay để nhận quyền truy cập các tính năng Beta mới nhất.")}</p>
             <form className="max-w-md mx-auto flex flex-col sm:flex-row gap-3 mb-8" onSubmit={(e) => e.preventDefault()}>
-              <input type="email" placeholder="Email của bạn..." className="flex-grow px-6 py-4 bg-white/10 border border-white/20 rounded-xl text-sm text-white outline-none focus:bg-white/20 transition-all placeholder:text-blue-200/50 font-bold" />
+              <input type="email" placeholder={t("Email của bạn...")} className="flex-grow px-6 py-4 bg-white/10 border border-white/20 rounded-xl text-sm text-white outline-none focus:bg-white/20 transition-all placeholder:text-blue-200/50 font-bold" />
               <motion.button 
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 className="px-8 py-4 bg-white text-blue-900 text-sm font-black rounded-xl hover:shadow-xl transition-all"
-              >
-                Gia nhập
-              </motion.button>
+              >{t("Gia nhập")} </motion.button>
             </form>
             <div className="flex justify-center gap-6 text-[8px] font-black uppercase tracking-widest text-blue-200/50">
-              <span className="flex items-center gap-1"><CheckCircle2 size={12}/> Quyền lợi đặc biệt</span>
-              <span className="flex items-center gap-1"><CheckCircle2 size={12}/> Hủy bất cứ lúc nào</span>
+              <span className="flex items-center gap-1"><CheckCircle2 size={12}/> {t("Quyền lợi đặc biệt")}</span>
+              <span className="flex items-center gap-1"><CheckCircle2 size={12}/> {t("Hủy bất cứ lúc nào")}</span>
             </div>
           </div>
         </motion.div>

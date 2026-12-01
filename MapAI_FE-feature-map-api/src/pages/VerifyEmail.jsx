@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n'
 import { useEffect, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -6,6 +7,7 @@ import { useToast } from '../hooks/useToast';
 import { CheckCircle, XCircle, Loader2, ArrowRight } from 'lucide-react';
 
 export default function VerifyEmail() {
+  const { t } = useI18n()
   const [searchParams] = useSearchParams();
   const { addToast } = useToast();
   const [status, setStatus] = useState('loading'); // loading, success, error
@@ -18,7 +20,7 @@ export default function VerifyEmail() {
 
       if (!userId || !token) {
         setStatus('error');
-        setMessage('Liên kết xác thực không hợp lệ hoặc đã hết hạn.');
+        setMessage("Liên kết xác thực không hợp lệ hoặc đã hết hạn.");
         return;
       }
 
@@ -28,12 +30,12 @@ export default function VerifyEmail() {
       try {
         await authApi.verifyEmail(userId, fixedToken);
         setStatus('success');
-        setMessage('Tài khoản của bạn đã được kích hoạt thành công! Giờ đây bạn có thể đăng nhập vào hệ thống.');
-        addToast('Xác thực email thành công!', 'success');
+        setMessage("Tài khoản của bạn đã được kích hoạt thành công! Giờ đây bạn có thể đăng nhập vào hệ thống.");
+        addToast("Xác thực email thành công!", 'success');
       } catch (error) {
         setStatus('error');
-        setMessage(error.message || 'Đã có lỗi xảy ra trong quá trình xác thực.');
-        addToast(error.message || 'Xác thực thất bại', 'error');
+        setMessage(error.message || "Đã có lỗi xảy ra trong quá trình xác thực.");
+        addToast(error.message || "Xác thực thất bại", 'error');
       }
     };
 
@@ -74,13 +76,13 @@ export default function VerifyEmail() {
         </div>
 
         <h1 className="text-2xl font-black text-white mb-4 tracking-tight uppercase italic">
-          {status === 'loading' && 'Đang xác thực tài khoản'}
-          {status === 'success' && 'Xác thực thành công'}
-          {status === 'error' && 'Xác thực thất bại'}
+          {status === 'loading' && t("Đang xác thực tài khoản")}
+          {status === 'success' && t("Xác thực thành công")}
+          {status === 'error' && t("Xác thực thất bại")}
         </h1>
 
         <p className="text-slate-400 font-medium leading-relaxed mb-8">
-          {message || 'Vui lòng đợi trong giây lát khi chúng tôi xử lý yêu cầu của bạn...'}
+          {t(message || "Vui lòng đợi trong giây lát khi chúng tôi xử lý yêu cầu của bạn...")}
         </p>
 
         {status !== 'loading' && (
@@ -93,14 +95,14 @@ export default function VerifyEmail() {
               to="/login"
               className="inline-flex items-center gap-2 px-8 py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-black rounded-xl shadow-xl shadow-blue-600/20 transition-all text-[13px] uppercase tracking-wider"
             >
-              <span>Đi đến Đăng nhập</span>
+              <span>{t("Đi đến Đăng nhập")}</span>
               <ArrowRight size={16} />
             </Link>
           </motion.div>
         )}
 
         <div className="mt-10 pt-6 border-t border-white/5">
-          <p className="text-slate-600 font-bold text-[10px] uppercase tracking-[0.2em]">MapAI Neural System v2.0</p>
+          <p className="text-slate-600 font-bold text-[10px] uppercase tracking-[0.2em]">{t("Hệ thống MapAI v2.0")}</p>
         </div>
       </motion.div>
     </div>

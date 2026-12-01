@@ -1,7 +1,8 @@
-import { ArrowLeft, CloudOff, Map, ShieldPlus } from 'lucide-react'
+import FeatureHeader from '../components/FeatureHeader'
+import { useI18n } from '../i18n/useI18n'
+import { CloudOff, ShieldPlus } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
 import { useSyncExternalStore } from 'react'
-import { Link } from 'react-router-dom'
 import CurrencyConverter from '../features/offline-toolkit/CurrencyConverter'
 import EmergencyDialGrid from '../features/offline-toolkit/EmergencyDialGrid'
 import StayCard from '../features/offline-toolkit/StayCard'
@@ -32,29 +33,19 @@ const connectionLabel = {
 }
 
 export default function OfflineToolkit() {
+  const { t } = useI18n()
   const connection = useSyncExternalStore(subscribeToConnection, getConnectionState)
 
   return (
-    <div className="toolkit-page">
-      <header className="toolkit-header">
-        <div className="toolkit-header-inner">
-          <Link to="/" className="toolkit-home" aria-label="Về trang chủ MapAI">
-            <ArrowLeft size={19} aria-hidden="true" />
-            <span className="toolkit-brand"><Map size={18} aria-hidden="true" /> MapAI</span>
-          </Link>
-          <span className="toolkit-connection" role="status">
-            <CloudOff size={17} aria-hidden="true" />
-            {connectionLabel[connection]}
-          </span>
-        </div>
-      </header>
+    <div className="toolkit-page mapai-feature">
+      <FeatureHeader status={t(connectionLabel[connection])} icon={CloudOff} />
 
       <main className="toolkit-main">
         <div className="toolkit-intro">
           <span className="toolkit-intro-icon"><ShieldPlus size={30} aria-hidden="true" /></span>
           <div>
-            <h1>Sổ tay khẩn cấp <span>&amp; tiện ích du khách</span></h1>
-            <p>Gọi trợ giúp, lưu địa chỉ và quy đổi tiền khi mất Internet.</p>
+            <h1>{t("Sổ tay khẩn cấp")} <span>{t("& tiện ích du khách")}</span></h1>
+            <p>{t("Gọi trợ giúp, lưu địa chỉ và quy đổi tiền khi mất Internet.")}</p>
           </div>
         </div>
 

@@ -1,3 +1,5 @@
+import { getLocale } from '../../i18n/language'
+
 export const TRIP_PLANNER_PATH = '/trip-planner'
 export const GRAPH_ID = 'danang-walking'
 
@@ -16,13 +18,10 @@ export const SLOTS = [
   { name: 'Tối', start: 18 * 60, color: 'evening' },
 ]
 
-const dong = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
-const kilometers = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
-const clockNumber = new Intl.NumberFormat('vi-VN', { minimumIntegerDigits: 2 })
-export const formatDong = (vnd) => dong.format(vnd)
+export const formatDong = (vnd) => new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'VND' }).format(vnd)
 export const formatTime = (minutes) =>
-  `${clockNumber.format(Math.floor(minutes / 60))}:${clockNumber.format(minutes % 60)}`
+  `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 export const formatDistance = (meters) => meters < 1000
   ? Math.round(meters) + ' m'
-  : kilometers.format(meters / 1000) + ' km'
+  : new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }).format(meters / 1000) + ' km'
 export const walkingMinutes = (meters) => Math.ceil(meters / 75)

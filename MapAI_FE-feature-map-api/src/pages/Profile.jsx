@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n'
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../hooks/useAuth';
@@ -23,6 +24,7 @@ import { userApi } from '../services/userService';
 import { useToast } from '../hooks/useToast';
 
 export default function Profile() {
+  const { t, locale } = useI18n()
   const { user, logout, refreshUser } = useAuth();
   const { addToast, removeToast } = useToast();
   const navigate = useNavigate();
@@ -103,8 +105,8 @@ export default function Profile() {
   };
 
   const formatDate = (dateString) => {
-    if (!dateString) return 'Chưa cập nhật';
-    return new Date(dateString).toLocaleDateString('vi-VN', {
+    if (!dateString) return t("Chưa cập nhật");
+    return new Date(dateString).toLocaleDateString(locale, {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -151,13 +153,11 @@ export default function Profile() {
             <div className="p-2 bg-white/5 rounded-xl border border-white/10 group-hover:bg-blue-600 group-hover:border-blue-500 transition-all">
               <ArrowLeft size={18} />
             </div>
-            <span className="text-sm font-bold uppercase tracking-widest">Quay lại</span>
+            <span className="text-sm font-bold uppercase tracking-widest">{t("Quay lại")}</span>
           </button>
           
           <div className="flex items-center gap-2">
-            <span className="px-3 py-1 bg-blue-500/10 border border-blue-500/20 text-[10px] font-black text-blue-400 uppercase tracking-widest rounded-full">
-              Hệ thống Neural v2.0
-            </span>
+            <span className="px-3 py-1 bg-blue-500/10 border border-blue-500/20 text-[10px] font-black text-blue-400 uppercase tracking-widest rounded-full">{t("Hệ thống Neural v2.0")} </span>
           </div>
         </div>
 
@@ -228,7 +228,7 @@ export default function Profile() {
                     }}
                     className={`flex items-center gap-2 px-6 py-3 ${isEditing ? 'bg-slate-800 text-white' : 'bg-white text-slate-950'} font-black rounded-2xl text-xs uppercase tracking-widest shadow-xl shadow-white/5 hover:opacity-90 transition-all`}
                   >
-                    {isEditing ? <><X size={14} /> Hủy</> : <><Edit3 size={14} /> Chỉnh sửa</>}
+                    {isEditing ? <><X size={14} /> {t("Hủy")}</> : <><Edit3 size={14} /> {t("Chỉnh sửa")}</>}
                   </motion.button>
                   <motion.button 
                     whileHover={{ scale: 1.02 }}
@@ -252,26 +252,23 @@ export default function Profile() {
             >
               <div className="flex items-center justify-between mb-8">
                 <h2 className="text-sm font-black text-white uppercase tracking-[0.2em] flex items-center gap-3">
-                  <Shield size={16} className="text-blue-500" /> Thông tin tài khoản
-                </h2>
+                  <Shield size={16} className="text-blue-500" /> {t("Thông tin tài khoản")} </h2>
                 {isEditing && (
-                  <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest bg-blue-500/10 px-3 py-1 rounded-full animate-pulse">
-                    Chế độ chỉnh sửa
-                  </span>
+                  <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest bg-blue-500/10 px-3 py-1 rounded-full animate-pulse">{t("Chế độ chỉnh sửa")} </span>
                 )}
               </div>
 
               <form onSubmit={handleUpdateProfile} className="space-y-8">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Họ và tên</label>
+                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{t("Họ và tên")}</label>
                     <div className={`flex items-center gap-3 p-4 bg-slate-950/50 border ${isEditing ? 'border-blue-500/30' : 'border-white/5'} rounded-2xl transition-all`}>
                       <User size={16} className="text-blue-400" />
                       {isEditing ? (
                         <input 
                           type="text" name="fullName" value={formData.fullName} onChange={handleInputChange}
                           className="w-full bg-transparent border-none outline-none text-sm font-bold text-white placeholder:text-white/20"
-                          placeholder="Nhập họ tên..." required
+                          placeholder={t("Nhập họ tên...")} required
                         />
                       ) : (
                         <span className="text-sm font-bold text-slate-200">{user.fullName || user.name}</span>
@@ -279,7 +276,7 @@ export default function Profile() {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Địa chỉ Email</label>
+                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{t("Địa chỉ Email")}</label>
                     <div className="flex items-center gap-3 p-4 bg-slate-950/20 border border-white/5 rounded-2xl opacity-60">
                       <Mail size={16} className="text-indigo-400" />
                       <span className="text-sm font-bold text-slate-400">{user.email}</span>
@@ -289,22 +286,22 @@ export default function Profile() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Số điện thoại</label>
+                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{t("Số điện thoại")}</label>
                     <div className={`flex items-center gap-3 p-4 bg-slate-950/50 border ${isEditing ? 'border-blue-500/30' : 'border-white/5'} rounded-2xl transition-all`}>
                       <Phone size={16} className="text-emerald-400" />
                       {isEditing ? (
                         <input 
                           type="tel" name="phoneNumber" value={formData.phoneNumber} onChange={handleInputChange}
                           className="w-full bg-transparent border-none outline-none text-sm font-bold text-white placeholder:text-white/20"
-                          placeholder="Nhập số điện thoại..."
+                          placeholder={t("Nhập số điện thoại...")}
                         />
                       ) : (
-                        <span className="text-sm font-bold text-slate-200">{user.phoneNumber || 'Chưa cập nhật'}</span>
+                        <span className="text-sm font-bold text-slate-200">{user.phoneNumber || t("Chưa cập nhật")}</span>
                       )}
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Ngày sinh</label>
+                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{t("Ngày sinh")}</label>
                     <div className={`flex items-center gap-3 p-4 bg-slate-950/50 border ${isEditing ? 'border-blue-500/30' : 'border-white/5'} rounded-2xl transition-all`}>
                       <Calendar size={16} className="text-purple-400" />
                       {isEditing ? (
@@ -320,11 +317,11 @@ export default function Profile() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Quyền hạn hệ thống</label>
+                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{t("Quyền hạn hệ thống")}</label>
                   <div className="flex items-center gap-3 p-4 bg-blue-500/5 border border-blue-500/10 rounded-2xl">
                     <Shield size={16} className="text-blue-500" />
                     <span className="text-sm font-black text-blue-400 uppercase tracking-widest">
-                      {user.role === 1 || user.role === 'Admin' ? 'Administrator' : 'Standard User'}
+                      {user.role === 1 || user.role === 'Admin' ? t("Quản trị viên") : t("Người dùng tiêu chuẩn")}
                     </span>
                   </div>
                 </div>
@@ -342,9 +339,7 @@ export default function Profile() {
                         disabled={isUpdating}
                         className="w-full flex items-center justify-center gap-3 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black text-xs uppercase tracking-[0.2em] rounded-2xl shadow-xl shadow-blue-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 disabled:scale-100"
                       >
-                        {isUpdating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save size={16} />}
-                        Lưu thay đổi
-                      </button>
+                        {isUpdating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save size={16} />}{t("Lưu thay đổi")} </button>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -358,16 +353,15 @@ export default function Profile() {
             >
               <div className="bg-slate-900/40 backdrop-blur-3xl border border-white/10 rounded-[2.5rem] p-8 shadow-xl">
                 <h2 className="text-sm font-black text-white uppercase tracking-[0.2em] mb-6 flex items-center gap-3">
-                  <MapPin size={16} className="text-indigo-500" /> Hoạt động
-                </h2>
+                  <MapPin size={16} className="text-indigo-500" /> {t("Hoạt động")} </h2>
                 <div className="space-y-4">
                   <div className="flex items-center gap-4">
                     <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400">
                       <MapPin size={18} />
                     </div>
                     <div>
-                      <p className="text-[11px] font-black text-white uppercase">0 Địa điểm</p>
-                      <p className="text-[9px] text-slate-500 font-bold">Đã lưu trong MapAI</p>
+                      <p className="text-[11px] font-black text-white uppercase">{t("0 Địa điểm")}</p>
+                      <p className="text-[9px] text-slate-500 font-bold">{t("Đã lưu trong MapAI")}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
@@ -375,8 +369,8 @@ export default function Profile() {
                       <Clock size={18} />
                     </div>
                     <div>
-                      <p className="text-[11px] font-black text-white uppercase">{new Date().toLocaleDateString('vi-VN')}</p>
-                      <p className="text-[9px] text-slate-500 font-bold">Lần cuối truy cập</p>
+                      <p className="text-[11px] font-black text-white uppercase">{new Date().toLocaleDateString(locale)}</p>
+                      <p className="text-[9px] text-slate-500 font-bold">{t("Lần cuối truy cập")}</p>
                     </div>
                   </div>
                 </div>
@@ -384,11 +378,9 @@ export default function Profile() {
 
               <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden group">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-3xl group-hover:bg-white/20 transition-all"></div>
-                <h3 className="text-xl font-black text-white mb-2 italic">Nâng cấp Pro</h3>
-                <p className="text-white/70 text-[10px] font-bold leading-relaxed mb-6">Mở khóa tính năng dẫn đường 3D không giới hạn và AI cao cấp.</p>
-                <button className="w-full py-3 bg-white text-slate-950 text-[11px] font-black rounded-xl uppercase tracking-widest hover:scale-105 transition-transform">
-                  Tìm hiểu ngay
-                </button>
+                <h3 className="text-xl font-black text-white mb-2 italic">{t("Nâng cấp Pro")}</h3>
+                <p className="text-white/70 text-[10px] font-bold leading-relaxed mb-6">{t("Mở khóa tính năng dẫn đường 3D không giới hạn và AI cao cấp.")}</p>
+                <button className="w-full py-3 bg-white text-slate-950 text-[11px] font-black rounded-xl uppercase tracking-widest hover:scale-105 transition-transform">{t("Tìm hiểu ngay")} </button>
               </div>
             </motion.div>
           </div>

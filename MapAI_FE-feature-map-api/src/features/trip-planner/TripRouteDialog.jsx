@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { Footprints, LocateFixed, X } from 'lucide-react'
 import maplibregl from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
@@ -25,6 +26,7 @@ function nearbyRoadLines(graph, points) {
 }
 
 function RouteMap({ graph, route, position }) {
+  const { t } = useI18n()
   const container = useRef(null)
   const mapRef = useRef(null)
   const positionMarker = useRef(null)
@@ -50,12 +52,12 @@ function RouteMap({ graph, route, position }) {
               features: route.legs.filter(leg => leg.coordinates.length > 1).map(leg => lineFeature(leg.coordinates)) } },
           },
           layers: [
-            { id: 'background', type: 'background', paint: { 'background-color': '#eef4f2' } },
-            { id: 'roads', type: 'line', source: 'roads', paint: { 'line-color': '#a7b9bb', 'line-width': 1.2 } },
+            { id: 'background', type: 'background', paint: { 'background-color': '#111d31' } },
+            { id: 'roads', type: 'line', source: 'roads', paint: { 'line-color': '#425b7d', 'line-width': 1.2 } },
             { id: 'route-outline', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' },
-              paint: { 'line-color': '#fff', 'line-width': 9 } },
+              paint: { 'line-color': '#112749', 'line-width': 9 } },
             { id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' },
-              paint: { 'line-color': '#0f766e', 'line-width': 5 } },
+              paint: { 'line-color': '#8cc7ff', 'line-width': 5 } },
           ],
         },
       })
@@ -92,8 +94,8 @@ function RouteMap({ graph, route, position }) {
 
   return (
     <>
-      <div ref={container} className="planner-map" aria-label="Sơ đồ đường đi bộ ngoại tuyến" hidden={unavailable} />
-      {unavailable && <p className="planner-muted">Thiết bị có thể dùng danh sách chỉ đường bên dưới.</p>}
+      <div ref={container} className="planner-map" aria-label={t("Sơ đồ đường đi bộ ngoại tuyến")} hidden={unavailable} />
+      {unavailable && <p className="planner-muted">{t("Thiết bị có thể dùng danh sách chỉ đường bên dưới.")}</p>}
       <p className="planner-attribution">
         © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
       </p>
@@ -102,6 +104,7 @@ function RouteMap({ graph, route, position }) {
 }
 
 export default function TripRouteDialog({ graph, route, onClose }) {
+  const { t } = useI18n()
   const dialog = useRef(null)
   const [tracking, setTracking] = useState(false)
   const [position, setPosition] = useState(null)
@@ -123,7 +126,7 @@ export default function TripRouteDialog({ graph, route, onClose }) {
       reading => setPosition([reading.coords.longitude, reading.coords.latitude]),
       () => {
         setTracking(false)
-        setLocationError('Không xác định được vị trí. Hãy kiểm tra quyền định vị.')
+        setLocationError("Không xác định được vị trí. Hãy kiểm tra quyền định vị.")
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 },
     )
@@ -142,10 +145,10 @@ export default function TripRouteDialog({ graph, route, onClose }) {
       onKeyDown={(event) => { if (event.key === 'Escape' && !dialog.current.showModal) onClose() }}>
       <div className="planner-dialog-header">
         <div>
-          <h2 id="planner-route-title"><Footprints size={23} aria-hidden="true" /> Chỉ đường đi bộ A*</h2>
-          <p>{formatDistance(meters)} · khoảng {walkingMinutes(meters)} phút</p>
+          <h2 id="planner-route-title"><Footprints size={23} aria-hidden="true" /> {t("Chỉ đường đi bộ A*")}</h2>
+          <p>{t("{distance} · khoảng {minutes} phút", { distance: formatDistance(meters), minutes: walkingMinutes(meters) })}</p>
         </div>
-        <button className="planner-button planner-secondary" type="button" onClick={close} aria-label="Đóng chỉ đường">
+        <button className="planner-button planner-secondary" type="button" onClick={close} aria-label={t("Đóng chỉ đường")}>
           <X size={21} aria-hidden="true" />
         </button>
       </div>
@@ -155,23 +158,23 @@ export default function TripRouteDialog({ graph, route, onClose }) {
           setTracking(!tracking)
           setPosition(null)
           setLocationError('')
-        }}><LocateFixed size={17} aria-hidden="true" /> {tracking ? 'Dừng theo dõi vị trí' : 'Hiện vị trí của tôi'}</button>
+        }}><LocateFixed size={17} aria-hidden="true" /> {tracking ? t("Dừng theo dõi vị trí") : t("Hiện vị trí của tôi")}</button>
       )}
-      {locationError && <p className="planner-error" role="alert">{locationError}</p>}
+      {locationError && <p className="planner-error" role="alert">{t(locationError)}</p>}
       {furthestSnap > 25 && <p className="planner-muted">
-        Tuyến bắt đầu và kết thúc tại đường đi bộ gần điểm đã chọn. Độ lệch xa nhất là {formatDistance(furthestSnap)}.
+        {t("Tuyến bắt đầu và kết thúc tại đường đi bộ gần điểm đã chọn. Độ lệch xa nhất là {distance}.", { distance: formatDistance(furthestSnap) })}
       </p>}
       <div className="planner-route-legs">
         {route.legs.map((leg, index) => (
           <section key={index}>
-            <h3>{route.places[index].name} → {route.places[index + 1].name}</h3>
+            <h3>{t(route.places[index].name)} → {route.places[index + 1].name}</h3>
             {leg.steps.length ? (
               <ol>
                 {leg.steps.map((step, number) => (
-                  <li key={number}>{step.instruction} {step.road} · {formatDistance(step.meters)}</li>
+                  <li key={number}>{t(step.instruction)} {t(step.road)} · {formatDistance(step.meters)}</li>
                 ))}
               </ol>
-            ) : <p className="planner-muted">Hai điểm cùng nằm trên một nút đường.</p>}
+            ) : <p className="planner-muted">{t("Hai điểm cùng nằm trên một nút đường.")}</p>}
           </section>
         ))}
       </div>

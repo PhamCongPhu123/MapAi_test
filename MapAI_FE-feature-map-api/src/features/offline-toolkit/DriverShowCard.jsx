@@ -1,7 +1,9 @@
+import { useI18n } from '../../i18n/useI18n'
 import { Maximize2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 export default function DriverShowCard({ stay }) {
+  const { t } = useI18n()
   const dialogRef = useRef(null)
   const triggerRef = useRef(null)
   const closeRef = useRef(null)
@@ -72,7 +74,7 @@ export default function DriverShowCard({ stay }) {
   return (
     <>
       <button ref={triggerRef} type="button" className="toolkit-button toolkit-primary" onClick={show}>
-        <Maximize2 size={18} aria-hidden="true" /> Phóng to toàn màn hình
+        <Maximize2 size={18} aria-hidden="true" /> {t('Phóng to toàn màn hình')}
       </button>
       <dialog
         ref={dialogRef}
@@ -90,12 +92,12 @@ export default function DriverShowCard({ stay }) {
         }}
       >
         <div className="toolkit-driver-inner">
-          <button ref={closeRef} type="button" className="toolkit-button toolkit-driver-close" onClick={close}>
-            <X size={20} aria-hidden="true" /> Đóng
+          <button ref={closeRef} type="button" className="toolkit-button toolkit-secondary toolkit-driver-close" onClick={close}>
+            <X size={20} aria-hidden="true" /> {t('Đóng')}
           </button>
           <div className="toolkit-driver-address">
             <p lang="en">Please take me to</p>
-            <h2 id="toolkit-driver-title">Vui lòng đưa tôi đến</h2>
+            <h2 id="toolkit-driver-title" lang="vi">Vui lòng đưa tôi đến</h2>
             {stay.name && <strong>{stay.name}</strong>}
             <p className="toolkit-driver-place">{stay.address}</p>
           </div>

@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { ArrowRightLeft, BookmarkPlus, CalendarClock, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -5,14 +6,7 @@ import { CURRENCIES, RATE_REFRESH_INTERVAL_MS } from './config'
 import { INITIAL_RATES, prepareRateCache, readRateSnapshot, toolkitDb } from './storage'
 
 const quickAmounts = [10_000, 50_000, 100_000, 500_000]
-const numberFormat = new Intl.NumberFormat('vi-VN')
-const dateFormat = new Intl.DateTimeFormat('vi-VN', {
-  day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC',
-})
-const convertedFormat = Object.fromEntries(CURRENCIES.map((currency) => [
-  currency,
-  new Intl.NumberFormat('vi-VN', { style: 'currency', currency, currencyDisplay: 'code' }),
-]))
+const inputFormat = new Intl.NumberFormat('vi-VN')
 
 function parseDong(value) {
   const text = value.trim().replace(/[\u00a0\u202f]/g, ' ')
@@ -23,7 +17,10 @@ function parseDong(value) {
 }
 
 export default function CurrencyConverter({ online }) {
-  const [input, setInput] = useState(numberFormat.format(100_000))
+  const { t, locale } = useI18n()
+  const numberFormat = new Intl.NumberFormat(locale)
+  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' })
+  const [input, setInput] = useState(inputFormat.format(100_000))
   const [currency, setCurrency] = useState('USD')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -57,7 +54,7 @@ export default function CurrencyConverter({ online }) {
     try {
       await toolkitDb.amounts.put({ amount: value })
     } catch {
-      setError('Không lưu được số tiền trên thiết bị.')
+      setError("Không lưu được số tiền trên thiết bị.")
     } finally {
       setSaving(false)
     }
@@ -68,7 +65,7 @@ export default function CurrencyConverter({ online }) {
     try {
       await toolkitDb.amounts.delete(amount)
     } catch {
-      setError('Không xóa được số tiền đã lưu.')
+      setError("Không xóa được số tiền đã lưu.")
     }
   }
 
@@ -81,12 +78,12 @@ export default function CurrencyConverter({ online }) {
       <div className="toolkit-section-header">
         <span className="toolkit-icon"><ArrowRightLeft size={21} aria-hidden="true" /></span>
         <div>
-          <h2 id="toolkit-exchange-title">Quy đổi tiền tệ</h2>
-          <p>Tính nhanh từ đồng Việt Nam bằng tỷ giá đã lưu.</p>
+          <h2 id="toolkit-exchange-title">{t("Quy đổi tiền tệ")}</h2>
+          <p>{t("Tính nhanh từ đồng Việt Nam bằng tỷ giá đã lưu.")}</p>
         </div>
       </div>
       <div className="toolkit-exchange-form">
-        <label className="toolkit-field-label" htmlFor="toolkit-amount">Số tiền (VND)</label>
+        <label className="toolkit-field-label" htmlFor="toolkit-amount">{t("Số tiền (VND)")}</label>
         <div className="toolkit-amount-field">
           <input
             id="toolkit-amount"
@@ -102,15 +99,15 @@ export default function CurrencyConverter({ online }) {
           <span aria-hidden="true">₫</span>
         </div>
         {invalid && (
-          <p className="toolkit-error" id="toolkit-amount-error">Nhập số VND nguyên, ví dụ 150.000.</p>
+          <p className="toolkit-error" id="toolkit-amount-error">{t("Nhập số VND nguyên, ví dụ 150.000.")}</p>
         )}
-        <div className="toolkit-quick-amounts" role="group" aria-label="Mệnh giá nhanh">
+        <div className="toolkit-quick-amounts" role="group" aria-label={t("Mệnh giá nhanh")}>
           {quickAmounts.map((amount) => (
             <button
               key={amount}
               className="toolkit-chip"
               type="button"
-              aria-label={numberFormat.format(amount) + ' đồng'}
+              aria-label={t("{amount} đồng", { amount: numberFormat.format(amount) })}
               aria-pressed={amount === value}
               onClick={() => selectAmount(amount)}
             >
@@ -119,7 +116,7 @@ export default function CurrencyConverter({ online }) {
           ))}
         </div>
         <fieldset className="toolkit-currencies">
-          <legend className="toolkit-field-label">Đổi sang</legend>
+          <legend className="toolkit-field-label">{t("Đổi sang")}</legend>
           <div>
             {CURRENCIES.map((code) => (
               <button key={code} type="button" aria-pressed={code === currency} onClick={() => setCurrency(code)}>
@@ -129,15 +126,15 @@ export default function CurrencyConverter({ online }) {
           </div>
         </fieldset>
         <div className="toolkit-conversion">
-          <label htmlFor="toolkit-result">Kết quả ước tính</label>
+          <label htmlFor="toolkit-result">{t("Kết quả ước tính")}</label>
           <output id="toolkit-result" htmlFor="toolkit-amount" aria-live="polite">
-            {value === null ? '—' : convertedFormat[currency].format(value * snapshot.rates[currency])}
+            {value === null ? '—' : new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'code' }).format(value * snapshot.rates[currency])}
           </output>
         </div>
         <p className={'toolkit-rate-note' + (online ? '' : ' toolkit-rate-offline')}>
           <CalendarClock size={17} aria-hidden="true" />
           <span>
-            {online ? 'Tỷ giá tham khảo' : 'Tỷ giá lưu ngoại tuyến'}
+            {online ? t("Tỷ giá tham khảo") : t("Tỷ giá lưu ngoại tuyến")}
             {' · '}
             <time dateTime={snapshot.date}>{dateFormat.format(new Date(snapshot.date + 'T00:00:00Z'))}</time>
           </span>
@@ -145,7 +142,7 @@ export default function CurrencyConverter({ online }) {
       </div>
       <div className="toolkit-favorites">
         <div className="toolkit-favorites-header">
-          <h3>Số tiền hay dùng</h3>
+          <h3>{t("Số tiền hay dùng")}</h3>
           <button
             type="button"
             className="toolkit-button toolkit-secondary"
@@ -153,12 +150,12 @@ export default function CurrencyConverter({ online }) {
             disabled={!saved || saved.unavailable || saving || value === null || value <= 0 || isSaved}
           >
             <BookmarkPlus size={16} aria-hidden="true" />
-            {isSaved ? 'Đã lưu số tiền' : 'Lưu số tiền'}
+            {isSaved ? t("Đã lưu số tiền") : t("Lưu số tiền")}
           </button>
         </div>
-        {error && <p className="toolkit-error" role="alert">{error}</p>}
+        {error && <p className="toolkit-error" role="alert">{t(error)}</p>}
         {saved?.unavailable ? (
-          <p className="toolkit-muted">Không đọc được số tiền đã lưu trên thiết bị.</p>
+          <p className="toolkit-muted">{t("Không đọc được số tiền đã lưu trên thiết bị.")}</p>
         ) : amounts.length > 0 ? (
           <ul className="toolkit-saved-amounts">
             {amounts.map(({ amount }) => (
@@ -169,7 +166,7 @@ export default function CurrencyConverter({ online }) {
                 <button
                   type="button"
                   className="toolkit-remove-amount"
-                  aria-label={'Xóa ' + numberFormat.format(amount) + ' đồng khỏi số tiền hay dùng'}
+                  aria-label={t("Xóa {amount} đồng khỏi số tiền hay dùng", { amount: numberFormat.format(amount) })}
                   onClick={() => void removeAmount(amount)}
                 >
                   <X size={15} aria-hidden="true" />
@@ -178,7 +175,7 @@ export default function CurrencyConverter({ online }) {
             ))}
           </ul>
         ) : (
-          <p className="toolkit-muted">{saved ? 'Chưa có số tiền đã lưu.' : 'Đang đọc số tiền đã lưu…'}</p>
+          <p className="toolkit-muted">{saved ? t("Chưa có số tiền đã lưu.") : t("Đang đọc số tiền đã lưu…")}</p>
         )}
       </div>
     </section>

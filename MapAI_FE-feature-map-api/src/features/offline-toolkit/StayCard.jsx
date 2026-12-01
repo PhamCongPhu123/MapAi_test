@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { BedDouble, MapPin, Pencil, Plus, Save, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -5,6 +6,7 @@ import DriverShowCard from './DriverShowCard'
 import { CURRENT_STAY_ID, toolkitDb } from './storage'
 
 export default function StayCard() {
+  const { t } = useI18n()
   const stored = useLiveQuery(async () => {
     try {
       return { stay: await toolkitDb.stays.get(CURRENT_STAY_ID) }
@@ -26,7 +28,7 @@ export default function StayCard() {
     event.preventDefault()
     const address = draft.address.trim()
     if (!address) {
-      setError('Bạn cần nhập địa chỉ lưu trú.')
+      setError("Bạn cần nhập địa chỉ lưu trú.")
       return
     }
 
@@ -36,14 +38,14 @@ export default function StayCard() {
       await toolkitDb.stays.put({ id: CURRENT_STAY_ID, name: draft.name.trim(), address })
       setDraft(null)
     } catch {
-      setError('Không lưu được địa chỉ trên thiết bị. Hãy thử lại.')
+      setError("Không lưu được địa chỉ trên thiết bị. Hãy thử lại.")
     } finally {
       setSaving(false)
     }
   }
 
   async function removeStay() {
-    if (!window.confirm('Xóa địa chỉ lưu trú đã lưu trên thiết bị?')) return
+    if (!window.confirm(t("Xóa địa chỉ lưu trú đã lưu trên thiết bị?"))) return
 
     setSaving(true)
     setError('')
@@ -51,7 +53,7 @@ export default function StayCard() {
       await toolkitDb.stays.delete(CURRENT_STAY_ID)
       setDraft(null)
     } catch {
-      setError('Không xóa được địa chỉ. Hãy thử lại.')
+      setError("Không xóa được địa chỉ. Hãy thử lại.")
     } finally {
       setSaving(false)
     }
@@ -62,16 +64,15 @@ export default function StayCard() {
       <div className="toolkit-section-header">
         <span className="toolkit-icon"><BedDouble size={22} aria-hidden="true" /></span>
         <div>
-          <h2 id="toolkit-stay-title">Địa chỉ lưu trú</h2>
-          <p>Lưu trên thiết bị để đưa cho tài xế xem.</p>
+          <h2 id="toolkit-stay-title">{t("Địa chỉ lưu trú")}</h2>
+          <p>{t("Lưu trên thiết bị để đưa cho tài xế xem.")}</p>
         </div>
       </div>
 
       {draft ? (
         <form className="toolkit-stay-form" onSubmit={saveStay}>
           <div className="toolkit-form-field">
-            <label htmlFor="toolkit-stay-name">
-              Tên khách sạn hoặc nơi ở <span className="toolkit-muted">(không bắt buộc)</span>
+            <label htmlFor="toolkit-stay-name">{t("Tên khách sạn hoặc nơi ở")} <span className="toolkit-muted">{t("(không bắt buộc)")}</span>
             </label>
             <input
               id="toolkit-stay-name"
@@ -82,31 +83,28 @@ export default function StayCard() {
             />
           </div>
           <div className="toolkit-form-field">
-            <label htmlFor="toolkit-stay-address">Địa chỉ</label>
+            <label htmlFor="toolkit-stay-address">{t("Địa chỉ")}</label>
             <textarea
               id="toolkit-stay-address"
               value={draft.address}
               maxLength={500}
               rows={3}
               required
-              placeholder="Số nhà, đường, phường và thành phố"
+              placeholder={t("Số nhà, đường, phường và thành phố")}
               onChange={(event) => setDraft({ ...draft, address: event.target.value })}
               autoComplete="street-address"
             />
           </div>
-          {error && <p className="toolkit-error" role="alert">{error}</p>}
+          {error && <p className="toolkit-error" role="alert">{t(error)}</p>}
           <div className="toolkit-buttons">
             <button className="toolkit-button toolkit-primary" type="submit" disabled={saving}>
-              <Save size={17} aria-hidden="true" /> Lưu địa chỉ
-            </button>
+              <Save size={17} aria-hidden="true" /> {t("Lưu địa chỉ")} </button>
             <button
               className="toolkit-button toolkit-secondary"
               type="button"
               onClick={() => setDraft(null)}
               disabled={saving}
-            >
-              Hủy
-            </button>
+            >{t("Hủy")} </button>
             {stay && (
               <button
                 className="toolkit-button toolkit-delete"
@@ -114,8 +112,7 @@ export default function StayCard() {
                 onClick={removeStay}
                 disabled={saving}
               >
-                <Trash2 size={17} aria-hidden="true" /> Xóa địa chỉ
-              </button>
+                <Trash2 size={17} aria-hidden="true" /> {t("Xóa địa chỉ")} </button>
             )}
           </div>
         </form>
@@ -131,22 +128,20 @@ export default function StayCard() {
           <div className="toolkit-buttons">
             <DriverShowCard stay={stay} />
             <button className="toolkit-button toolkit-secondary" type="button" onClick={editStay}>
-              <Pencil size={16} aria-hidden="true" /> Chỉnh sửa
-            </button>
+              <Pencil size={16} aria-hidden="true" /> {t("Chỉnh sửa")} </button>
           </div>
         </>
       ) : (
         <div className="toolkit-stay-empty">
           <p role="status">
             {stored?.unavailable
-              ? 'Không đọc được bộ nhớ trên thiết bị.'
+              ? t("Không đọc được bộ nhớ trên thiết bị.")
               : stored
-                ? 'Chưa có địa chỉ lưu trú.'
-                : 'Đang đọc địa chỉ lưu trú…'}
+                ? t("Chưa có địa chỉ lưu trú.")
+                : t("Đang đọc địa chỉ lưu trú…")}
           </p>
           <button className="toolkit-button toolkit-primary" type="button" onClick={editStay} disabled={!stored}>
-            <Plus size={19} aria-hidden="true" /> Thêm địa chỉ
-          </button>
+            <Plus size={19} aria-hidden="true" /> {t("Thêm địa chỉ")} </button>
         </div>
       )}
     </section>

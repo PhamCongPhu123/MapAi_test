@@ -1,4 +1,5 @@
 import { request } from './api';
+import { getLanguage } from '../i18n/language';
 
 /**
  * HÀM CHÍNH: Xử lý yêu cầu người dùng qua Backend MapAI
@@ -14,6 +15,7 @@ export const askMapAI = async (userInput, chatHistory = []) => {
       method: 'POST',
       body: JSON.stringify({
         userInput,
+        language: getLanguage(),
         chatHistory: chatHistory.map(msg => ({
           role: msg.type === 'ai' ? 'assistant' : 'user',
           content: msg.text

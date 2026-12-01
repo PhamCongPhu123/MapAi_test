@@ -62,5 +62,6 @@ namespace MapAI.Domain.Models.Ai
     {
         public string UserInput { get; set; } = string.Empty;
         public List<ChatMessage> ChatHistory { get; set; } = new();
+        public string? Language { get; set; }
     }
 }

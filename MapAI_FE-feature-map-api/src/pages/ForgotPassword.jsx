@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n'
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 
 export default function ForgotPassword() {
+  const { t } = useI18n()
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSent, setIsSent] = useState(false);
@@ -63,8 +65,8 @@ export default function ForgotPassword() {
           className="w-full max-w-[430px]"
         >
           <div className="text-center mb-6">
-            <h1 className="text-2xl font-black text-white mb-1.5 tracking-tight">Khôi phục mật khẩu</h1>
-            <p className="text-slate-500 font-bold text-[11px] uppercase tracking-[0.1em]">Gửi yêu cầu đặt lại thông tin truy cập</p>
+            <h1 className="text-2xl font-black text-white mb-1.5 tracking-tight">{t("Khôi phục mật khẩu")}</h1>
+            <p className="text-slate-500 font-bold text-[11px] uppercase tracking-[0.1em]">{t("Gửi yêu cầu đặt lại thông tin truy cập")}</p>
           </div>
 
           <motion.div 
@@ -77,7 +79,7 @@ export default function ForgotPassword() {
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="relative flex items-center">
                   <div className="flex-grow border-t border-white/5"></div>
-                  <span className="mx-4 text-[8px] font-black text-slate-600 uppercase tracking-[0.4em]">Recovery Protocol</span>
+                  <span className="mx-4 text-[8px] font-black text-slate-600 uppercase tracking-[0.4em]">{t("Xác minh tài khoản")}</span>
                   <div className="flex-grow border-t border-white/5"></div>
                 </div>
 
@@ -89,7 +91,7 @@ export default function ForgotPassword() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Email đã đăng ký"
+                      placeholder={t("Email đã đăng ký")}
                       className="w-full pl-11 pr-4 py-3 bg-slate-950/50 border border-white/5 rounded-xl focus:border-blue-500/30 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all placeholder:text-slate-800 text-white font-bold text-[13px]"
                     />
                   </div>
@@ -105,7 +107,7 @@ export default function ForgotPassword() {
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                   ) : (
                     <>
-                      <span>Gửi yêu cầu khôi phục</span>
+                      <span>{t("Gửi yêu cầu khôi phục")}</span>
                       <ArrowRight size={14} />
                     </>
                   )}
@@ -116,18 +118,14 @@ export default function ForgotPassword() {
                 <div className="w-16 h-16 bg-blue-600/10 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-6 border border-blue-500/20 shadow-lg shadow-blue-500/10">
                   <CheckCircle size={32} />
                 </div>
-                <h2 className="text-xl font-black text-white mb-2">Đã gửi yêu cầu!</h2>
-                <p className="text-slate-500 text-[12px] font-bold mb-8 leading-relaxed">
-                  Vui lòng kiểm tra hộp thư đến của <b className="text-slate-300">{email}</b> để nhận hướng dẫn khôi phục mật khẩu.
-                </p>
+                <h2 className="text-xl font-black text-white mb-2">{t("Đã gửi yêu cầu!")}</h2>
+                <p className="text-slate-500 text-[12px] font-bold mb-8 leading-relaxed">{t("Vui lòng kiểm tra hộp thư đến của")} <b className="text-slate-300">{email}</b> {t("để nhận hướng dẫn khôi phục mật khẩu.")} </p>
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => navigate("/login")}
                   className="w-full py-3 bg-white/5 hover:bg-white/10 text-white font-black rounded-xl border border-white/10 transition-all text-[12px]"
-                >
-                  Quay lại đăng nhập
-                </motion.button>
+                >{t("Quay lại đăng nhập")} </motion.button>
               </div>
             )}
 
@@ -137,8 +135,7 @@ export default function ForgotPassword() {
                   onClick={() => navigate("/login")} 
                   className="text-slate-500 hover:text-white font-black transition-colors text-[11px] flex items-center justify-center gap-2 mx-auto"
                 >
-                  <ArrowLeft size={12} /> Quay lại đăng nhập
-                </button>
+                  <ArrowLeft size={12} /> {t("Quay lại đăng nhập")} </button>
               </div>
             )}
           </motion.div>

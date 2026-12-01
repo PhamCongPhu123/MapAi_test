@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n'
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, MapPin, X, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -6,6 +7,7 @@ import { useToast } from '../hooks/useToast';
 import { searchLocations } from '../services/mapServices';
 
 const SearchBar = () => {
+  const { t } = useI18n()
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -71,7 +73,7 @@ const SearchBar = () => {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => query.length >= 3 && setShowResults(true)}
-          placeholder="Tìm địa điểm, địa chỉ..."
+          placeholder={t("Tìm địa điểm, địa chỉ...")}
           className="w-full bg-slate-950/40 backdrop-blur-2xl border border-white/10 rounded-xl py-3 pl-11 pr-10 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all text-[13px] text-white placeholder:text-white/30 shadow-lg hover:bg-slate-950/60"
         />
         {query && (

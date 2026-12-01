@@ -1,6 +1,6 @@
 namespace MapAI.Domain.Models.Trips;
 
-public sealed record TripPreferences(int Days, int Travelers, int BudgetVnd, string[]? Interests, string? Note);
+public sealed record TripPreferences(int Days, int Travelers, int BudgetVnd, string[]? Interests, string? Note, string? Language = null);
 
 public sealed record TripPlace(string Id, string Name, string Kind, string Source, double Lat, double Lng, string? Address);
 public sealed record TripStop(int Slot, TripPlace Place, int Minutes, int CostVnd, string Reason, int? WalkMeters);

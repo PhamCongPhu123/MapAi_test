@@ -24,6 +24,7 @@ namespace MapAI.Application.Services
 
         public async Task<AiFinalResponse> AskMapAIAsync(AiRequest request)
         {
+            var english = request.Language == "en";
             try
             {
                 // TẦNG 1: ROUTER - Phân loại ý định
@@ -38,7 +39,7 @@ namespace MapAI.Application.Services
 
                 if (route == null)
                 {
-                    return ErrorResponse();
+                    return ErrorResponse(english);
                 }
 
                 _logger.LogInformation("AI Route Decision: {Category}, {ActionType}", route.Category, route.ActionType);
@@ -48,15 +49,20 @@ namespace MapAI.Application.Services
                 {
                     return new AiFinalResponse
                     {
-                        Message = "Bạn đang hỏi câu không liên quan. Vui lòng hỏi câu khác.",
-                        Suggestions = new List<string> { "Tìm Cầu Rồng", "Chỉ đường tới Bà Nà Hills", "Xem bản đồ 3D" }
+                        Message = english ? "Ask me about Da Nang, places to visit, or directions."
+                            : "Bạn đang hỏi câu không liên quan. Vui lòng hỏi câu khác.",
+                        Suggestions = english ? ["Find Dragon Bridge", "Get directions to Bà Nà Hills", "Show the 3D map"]
+                            : ["Tìm Cầu Rồng", "Chỉ đường tới Bà Nà Hills", "Xem bản đồ 3D"]
                     };
                 }
 
                 if (route.Category == "place_detail")
                 {
+                    var language = english ? "English" : "Vietnamese";
+                    var prompt = AiPrompt.PLACE_DETAIL_SYSTEM_PROMPT +
+                        $"\nWrite the message and suggestions in {language}. Keep official place names and addresses as provided.";
                     var detailJson = await _aiRepository.CallGeminiAsync(
-                        AiPrompt.PLACE_DETAIL_SYSTEM_PROMPT,
+                        prompt,
                         AiPrompt.PLACE_DETAIL_SCHEMA,
                         request.UserInput,
                         request.ChatHistory
@@ -65,7 +71,7 @@ namespace MapAI.Application.Services
                     
                     return new AiFinalResponse
                     {
-                        Message = detail?.Message ?? "Không thể lấy thông tin chi tiết.",
+                        Message = detail?.Message ?? (english ? "Could not load place details." : "Không thể lấy thông tin chi tiết."),
                         Suggestions = detail?.Suggestions ?? new List<string>()
                     };
                 }
@@ -75,7 +81,7 @@ namespace MapAI.Application.Services
                     return await HandleActionMapAsync(route, request);
                 }
 
-                return ErrorResponse();
+                return ErrorResponse(english);
             }
             catch (Exception ex)
             {
@@ -87,15 +93,17 @@ namespace MapAI.Application.Services
         private async Task<AiFinalResponse> HandleActionMapAsync(RouterResponse route, AiRequest request)
         {
             var type = route.ActionType;
+            var english = request.Language == "en";
 
             // Chuyển 2D/3D
             if (type == "2D" || type == "3D")
             {
                 return new AiFinalResponse
                 {
-                    Message = $"Dạ, em đang chuyển bản đồ sang chế độ {type} cho mình đây ạ!",
+                    Message = english ? $"Switching the map to {type} view." : $"Dạ, em đang chuyển bản đồ sang chế độ {type} cho mình đây ạ!",
                     Action = new AiAction { Type = "SWITCH_VIEW", Value = type },
-                    Suggestions = new List<string> { "Những địa điểm đẹp ở Đà Nẵng", "Đến Đà Nẵng nên ăn gì?" }
+                    Suggestions = english ? ["Scenic places in Da Nang", "What should I eat in Da Nang?"]
+                        : ["Những địa điểm đẹp ở Đà Nẵng", "Đến Đà Nẵng nên ăn gì?"]
                 };
             }
 
@@ -105,15 +113,17 @@ namespace MapAI.Application.Services
                 string query = route.SearchQuery ?? request.UserInput;
                 return new AiFinalResponse
                 {
-                    Message = type == "Nearby" 
-                        ? $"Dạ, MapAI đang tìm kiếm các **{query}** ở gần bạn đây ạ!" 
-                        : $"Dạ, đây là danh sách các **{query}** tại Đà Nẵng mà MapAI tìm được cho bạn ạ!",
+                    Message = english
+                        ? (type == "Nearby" ? $"Looking for {query} near you." : $"Here are the results for {query} in Da Nang.")
+                        : (type == "Nearby" ? $"Dạ, MapAI đang tìm kiếm các **{query}** ở gần bạn đây ạ!"
+                            : $"Dạ, đây là danh sách các **{query}** tại Đà Nẵng mà MapAI tìm được cho bạn ạ!"),
                     Action = new AiAction 
                     { 
                         Type = type == "Nearby" ? "NEARBY_SEARCH" : "CITY_SEARCH", 
                         Value = query 
                     },
-                    Suggestions = new List<string> { $"Tìm {query} khác", "Xem thông tin du lịch" }
+                    Suggestions = english ? [$"Find other results for {query}", "Show travel information"]
+                        : [$"Tìm {query} khác", "Xem thông tin du lịch"]
                 };
             }
 
@@ -127,8 +137,9 @@ namespace MapAI.Application.Services
                 {
                     return new AiFinalResponse
                     {
-                        Message = "Em không tìm thấy địa điểm này trên bản đồ. Bạn thử tên khác nhé!",
-                        Suggestions = new List<string> { "Tìm Chợ Cồn", "Tìm Cầu Sông Hàn" }
+                        Message = english ? "I couldn’t find this place on the map. Try another name."
+                            : "Em không tìm thấy địa điểm này trên bản đồ. Bạn thử tên khác nhé!",
+                        Suggestions = english ? ["Find Chợ Cồn", "Find Han River Bridge"] : ["Tìm Chợ Cồn", "Tìm Cầu Sông Hàn"]
                     };
                 }
 
@@ -146,7 +157,7 @@ namespace MapAI.Application.Services
 
                 return new AiFinalResponse
                 {
-                    Message = $"Đây là vị trí của **{bestMatch.DisplayName}** mà bạn đang tìm ạ!",
+                    Message = english ? $"I found {bestMatch.DisplayName}." : $"Đây là vị trí của **{bestMatch.DisplayName}** mà bạn đang tìm ạ!",
                     Location = new AiLocation
                     {
                         Name = bestMatch.DisplayName,
@@ -155,7 +166,8 @@ namespace MapAI.Application.Services
                         Address = bestMatch.DisplayName
                     },
                     Action = new AiAction { Type = "FLY_TO", Value = new { lat = double.Parse(bestMatch.Lat, CultureInfo.InvariantCulture), lng = double.Parse(bestMatch.Lon, CultureInfo.InvariantCulture) } },
-                    Suggestions = new List<string> { $"Chỉ đường tới {shortName}", $"Thông tin về {shortName}" }
+                    Suggestions = english ? [$"Get directions to {shortName}", $"Tell me about {shortName}"]
+                        : [$"Chỉ đường tới {shortName}", $"Thông tin về {shortName}"]
                 };
             }
 
@@ -178,32 +190,37 @@ namespace MapAI.Application.Services
 
                     return new AiFinalResponse
                     {
-                        Message = $"MapAI đã chuẩn bị tuyến đường tới **{bestMatch.DisplayName}** cho mình rồi ạ. Bạn nhấn 'Bắt đầu' để đi nhé!",
+                        Message = english ? $"The route to {bestMatch.DisplayName} is ready. Select Get started for directions."
+                            : $"MapAI đã chuẩn bị tuyến đường tới **{bestMatch.DisplayName}** cho mình rồi ạ. Bạn nhấn 'Bắt đầu' để đi nhé!",
                         Action = new AiAction
                         {
                             Type = "SET_DIRECTION",
                             Destination = new { name = bestMatch.DisplayName, lat = double.Parse(bestMatch.Lat, CultureInfo.InvariantCulture), lng = double.Parse(bestMatch.Lon, CultureInfo.InvariantCulture) }
                         },
-                        Suggestions = new List<string> { "Chọn phương tiện đi lại", "Xem địa điểm dọc đường" }
+                        Suggestions = english ? ["Choose a travel mode", "Find places along the route"]
+                            : ["Chọn phương tiện đi lại", "Xem địa điểm dọc đường"]
                     };
                 }
 
                 return new AiFinalResponse
                 {
-                    Message = $"MapAI không tìm thấy địa điểm **{query}** để chỉ đường. Bạn thử lại nhé!",
-                    Suggestions = new List<string> { "Chỉ đường tới Cầu Rồng", "Chỉ đường tới Chợ Hàn" }
+                    Message = english ? $"I couldn’t find {query} to provide directions. Try another name."
+                        : $"MapAI không tìm thấy địa điểm **{query}** để chỉ đường. Bạn thử lại nhé!",
+                    Suggestions = english ? ["Get directions to Dragon Bridge", "Get directions to Chợ Hàn"]
+                        : ["Chỉ đường tới Cầu Rồng", "Chỉ đường tới Chợ Hàn"]
                 };
             }
 
-            return ErrorResponse();
+            return ErrorResponse(english);
         }
 
-        private AiFinalResponse ErrorResponse()
+        private static AiFinalResponse ErrorResponse(bool english)
         {
             return new AiFinalResponse
             {
-                Message = "Xin lỗi, MapAI gặp chút trục trặc khi xử lý yêu cầu.",
-                Suggestions = new List<string> { "Thử lại" }
+                Message = english ? "MapAI couldn’t complete your request. Please try again."
+                    : "Xin lỗi, MapAI gặp chút trục trặc khi xử lý yêu cầu.",
+                Suggestions = english ? ["Try again"] : ["Thử lại"]
             };
         }
     }

@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n'
 import React, { useState, useEffect } from 'react';
 import { MapPin, Navigation, ArrowLeftRight, X, Search, Loader2, ArrowLeft, MoreVertical, Flag, Car, Bike, Footprints, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Power, Clock, CornerUpRight, CornerUpLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -13,6 +14,7 @@ const DirectionsPanel = ({
   initialDestination = null, 
   routeInfo = null 
 }) => {
+  const { t, locale } = useI18n()
   const [originQuery, setOriginQuery] = useState(initialOrigin?.name || '');
   const [destQuery, setDestQuery] = useState(initialDestination?.name || '');
   const [origin, setOrigin] = useState(initialOrigin || null);
@@ -26,9 +28,9 @@ const DirectionsPanel = ({
   const steps = routeInfo?.legs?.[0]?.steps || [];
 
   const TRAVEL_MODES = [
-    { id: 'driving', icon: <Car size={18} />, label: 'Ô tô' },
-    { id: 'bicycle', icon: <Bike size={18} />, label: 'Xe đạp' },
-    { id: 'foot', icon: <Footprints size={18} />, label: 'Đi bộ' },
+    { id: 'driving', icon: <Car size={18} />, label: t("Ô tô") },
+    { id: 'bicycle', icon: <Bike size={18} />, label: t("Xe đạp") },
+    { id: 'foot', icon: <Footprints size={18} />, label: t("Đi bộ") },
   ];
 
   const getStepIcon = (modifier, type) => {
@@ -50,35 +52,35 @@ const DirectionsPanel = ({
   };
 
   const getStepAction = (step) => {
-    if (!step?.maneuver) return "Tiếp tục";
+    if (!step?.maneuver) return t("Tiếp tục");
     const type = step.maneuver.type;
     const modifier = step.maneuver.modifier;
     
-    if (type === 'arrive') return "Đã Đến Nơi";
-    if (type === 'depart') return "Bắt Đầu Đi";
+    if (type === 'arrive') return t("Đã Đến Nơi");
+    if (type === 'depart') return t("Bắt Đầu Đi");
     
     switch (modifier) {
-      case 'right': return "Rẽ Phải";
-      case 'left': return "Rẽ Trái";
-      case 'slight right': return "Chếch bên Phải";
-      case 'slight left': return "Chếch bên Trái";
-      case 'sharp right': return "Rẽ Gắt bên Phải";
-      case 'sharp left': return "Rẽ Gắt bên Trái";
-      case 'straight': return "Đi Thẳng";
-      case 'uturn': return "Quay Đầu";
-      default: return "Tiếp Tục";
+      case 'right': return t("Rẽ Phải");
+      case 'left': return t("Rẽ Trái");
+      case 'slight right': return t("Chếch bên Phải");
+      case 'slight left': return t("Chếch bên Trái");
+      case 'sharp right': return t("Rẽ Gắt bên Phải");
+      case 'sharp left': return t("Rẽ Gắt bên Trái");
+      case 'straight': return t("Đi Thẳng");
+      case 'uturn': return t("Quay Đầu");
+      default: return t("Tiếp Tục");
     }
   };
 
   const getStepTarget = (step) => {
-    if (!step?.maneuver) return "theo hướng dẫn trên bản đồ";
-    if (step.maneuver.type === 'arrive') return "Kết thúc hành trình tại đây";
-    if (step.name && step.name !== "") return `vào đường ${step.name}`;
-    if (step.maneuver.instruction && step.maneuver.instruction.includes('vào')) {
-      const parts = step.maneuver.instruction.split('vào');
-      return parts.length > 1 ? `vào ${parts[1]}` : "vào đường mới";
+    if (!step?.maneuver) return t("theo hướng dẫn trên bản đồ");
+    if (step.maneuver.type === 'arrive') return t("Kết thúc hành trình tại đây");
+    if (step.name && step.name !== "") return t("vào đường {1}", {1: step.name});
+    if (step.maneuver.instruction && step.maneuver.instruction.includes("vào")) {
+      const parts = step.maneuver.instruction.split("vào");
+      return parts.length > 1 ? t("vào {1}", {1: parts[1]}) : t("vào đường mới");
     }
-    return "theo hướng dẫn trên bản đồ";
+    return t("theo hướng dẫn trên bản đồ");
   };
 
   const handleNextStep = () => {
@@ -138,7 +140,7 @@ const DirectionsPanel = ({
 
   const formatDuration = (s) => {
     const m = Math.round(s / 60);
-    return m < 60 ? { val: m, unit: 'Phút' } : { val: Math.floor(m/60), unit: 'Giờ', extra: m%60 };
+    return m < 60 ? { val: m, unit: t("Phút") } : { val: Math.floor(m/60), unit: t("Giờ"), extra: m%60 };
   };
 
   const formatDistance = (m) => m < 1000 ? { val: Math.round(m), unit: 'm' } : { val: (m/1000).toFixed(1), unit: 'km' };
@@ -168,11 +170,11 @@ const DirectionsPanel = ({
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-3">
                   <button onClick={onBack} className="p-1.5 hover:bg-white/10 rounded-full text-white/70 transition-all border border-white/5"><ArrowLeft size={18} /></button>
-                  <h2 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/90">Lập lộ trình</h2>
+                  <h2 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/90">{t("Lập lộ trình")}</h2>
                 </div>
                 <div className="flex gap-1 bg-white/5 p-1 rounded-xl border border-white/5">
                   {TRAVEL_MODES.map(m => (
-                    <button key={m.id} onClick={() => setTravelMode(m.id)} className={`p-2 rounded-lg transition-all ${travelMode === m.id ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20' : 'text-white/30 hover:text-white'}`}>{React.cloneElement(m.icon, { size: 14 })}</button>
+                    <button key={m.id} aria-label={m.label} aria-pressed={travelMode === m.id} onClick={() => setTravelMode(m.id)} className={`p-2 rounded-lg transition-all ${travelMode === m.id ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20' : 'text-white/30 hover:text-white'}`}>{React.cloneElement(m.icon, { size: 14 })}</button>
                   ))}
                 </div>
               </div>
@@ -186,12 +188,12 @@ const DirectionsPanel = ({
 
                 <div className="flex-1 flex flex-col gap-2.5">
                   <div className="relative group">
-                    <input type="text" placeholder="Chọn điểm xuất phát..." value={originQuery} onFocus={() => setActiveInput('origin')} onChange={e => setOriginQuery(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-10 text-[12px] text-white focus:outline-none focus:border-blue-500/50 transition-all font-bold placeholder:text-white/20" />
+                    <input type="text" placeholder={t("Chọn điểm xuất phát...")} value={originQuery} onFocus={() => setActiveInput('origin')} onChange={e => setOriginQuery(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-10 text-[12px] text-white focus:outline-none focus:border-blue-500/50 transition-all font-bold placeholder:text-white/20" />
                     <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 text-blue-500/50 group-focus-within:text-blue-500 transition-colors" size={14} />
                     {originQuery && <button onClick={() => {setOriginQuery(''); setOrigin(null);}} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/20 hover:text-white"><X size={12} /></button>}
                   </div>
                   <div className="relative group">
-                    <input type="text" placeholder="Chọn điểm đến..." value={destQuery} onFocus={() => setActiveInput('dest')} onChange={e => setDestQuery(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-10 text-[12px] text-white focus:outline-none focus:border-rose-500/50 transition-all font-bold placeholder:text-white/20" />
+                    <input type="text" placeholder={t("Chọn điểm đến...")} value={destQuery} onFocus={() => setActiveInput('dest')} onChange={e => setDestQuery(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-10 text-[12px] text-white focus:outline-none focus:border-rose-500/50 transition-all font-bold placeholder:text-white/20" />
                     <Flag className="absolute left-3.5 top-1/2 -translate-y-1/2 text-rose-500/50 group-focus-within:text-rose-500 transition-colors" size={14} />
                     {destQuery && <button onClick={() => {setDestQuery(''); setDestination(null);}} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/20 hover:text-white"><X size={12} /></button>}
                   </div>
@@ -206,7 +208,7 @@ const DirectionsPanel = ({
                 {activeInput ? (
                   <motion.div key="results" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-4 flex flex-col gap-2">
                     {isLoading ? (
-                      <div className="py-10 flex flex-col items-center gap-3 text-white/20"><Loader2 className="animate-spin text-blue-500" size={24} /><span className="text-[10px] font-black uppercase tracking-widest">Đang tìm dữ liệu...</span></div>
+                      <div className="py-10 flex flex-col items-center gap-3 text-white/20"><Loader2 className="animate-spin text-blue-500" size={24} /><span className="text-[10px] font-black uppercase tracking-widest">{t("Đang tìm dữ liệu...")}</span></div>
                     ) : results.items.length > 0 ? (
                       results.items.map((item, idx) => (
                         <button key={idx} onClick={() => {
@@ -221,7 +223,7 @@ const DirectionsPanel = ({
                           </div>
                         </button>
                       ))
-                    ) : <div className="py-20 text-center opacity-20 flex flex-col items-center gap-4"><Search size={32} /><p className="text-[11px] font-black uppercase tracking-[0.2em]">Nhập địa chỉ để bắt đầu</p></div>}
+                    ) : <div className="py-20 text-center opacity-20 flex flex-col items-center gap-4"><Search size={32} /><p className="text-[11px] font-black uppercase tracking-[0.2em]">{t("Nhập địa chỉ để bắt đầu")}</p></div>}
                   </motion.div>
                 ) : origin && destination && routeInfo ? (
                   <motion.div key="route-info" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-7 flex flex-col gap-6">
@@ -233,7 +235,7 @@ const DirectionsPanel = ({
                           <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center border border-blue-500/30">
                             <Clock size={14} className="text-blue-400" />
                           </div>
-                          <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest">Chi tiết hành trình</span>
+                          <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest">{t("Chi tiết hành trình")}</span>
                         </div>
 
                         <div className="flex items-end gap-2 mb-6">
@@ -249,13 +251,13 @@ const DirectionsPanel = ({
 
                         <div className="grid grid-cols-2 gap-3 mt-4">
                           <div className="p-3 bg-white/5 rounded-2xl border border-white/5">
-                            <p className="text-[9px] font-black text-white/30 uppercase mb-1">Dự kiến đến</p>
+                            <p className="text-[9px] font-black text-white/30 uppercase mb-1">{t("Dự kiến đến")}</p>
                             <p className="text-sm font-bold text-white">
-                              {new Date(Date.now() + routeInfo.duration * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              {new Date(Date.now() + routeInfo.duration * 1000).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
                             </p>
                           </div>
                           <div className="p-3 bg-white/5 rounded-2xl border border-white/5">
-                            <p className="text-[9px] font-black text-white/30 uppercase mb-1">Thời tiết</p>
+                            <p className="text-[9px] font-black text-white/30 uppercase mb-1">{t("Thời tiết")}</p>
                             <div className="flex items-center gap-2">
                               <span className="text-sm font-bold text-white">28°C</span>
                               <div className="w-2 h-2 rounded-full bg-yellow-500 animate-pulse"></div>
@@ -266,21 +268,19 @@ const DirectionsPanel = ({
 
                       <div className="px-4 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center gap-3">
                         <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]"></div>
-                        <p className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Giao thông thông thoáng trên tuyến đường này</p>
+                        <p className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">{t("Giao thông thông thoáng trên tuyến đường này")}</p>
                       </div>
 
                       <div className="flex justify-center mt-2">
                         <button 
                           onClick={onStartNavigation} 
                           className="px-10 py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-black text-[11px] uppercase tracking-[0.2em] rounded-full shadow-[0_15px_30px_rgba(59,130,246,0.4)] transition-all active:scale-95 flex items-center justify-center gap-3 border border-blue-400/30 group"
-                        >
-                          Bắt đầu ngay 
-                          <Navigation size={16} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+                        >{t("Bắt đầu ngay")} <Navigation size={16} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
                         </button>
                       </div>
                     </div>
                   </motion.div>
-                ) : <div className="h-40 flex flex-col items-center justify-center grayscale opacity-30"><Navigation className="text-white mb-4 animate-bounce" size={40} /><p className="text-[11px] font-black uppercase tracking-[0.4em]">Chọn điểm đến</p></div>}
+                ) : <div className="h-40 flex flex-col items-center justify-center grayscale opacity-30"><Navigation className="text-white mb-4 animate-bounce" size={40} /><p className="text-[11px] font-black uppercase tracking-[0.4em]">{t("Chọn điểm đến")}</p></div>}
               </AnimatePresence>
             </div>
           </div>
@@ -292,7 +292,7 @@ const DirectionsPanel = ({
             </div>
             <div className="flex-1 min-w-0 flex flex-col justify-center">
               <p className="text-[18px] font-black text-white leading-none mb-1.5 truncate tracking-tight uppercase">
-                {currentStep ? getStepAction(currentStep) : 'Đang tính toán'}
+                {currentStep ? getStepAction(currentStep) : t("Đang tính toán")}
               </p>
               <div className="flex items-center gap-2">
                 <span className="text-[12px] font-bold text-blue-400 whitespace-nowrap">
@@ -300,7 +300,7 @@ const DirectionsPanel = ({
                 </span>
                 <div className="w-1 h-1 rounded-full bg-white/20"></div>
                 <span className="text-[11px] font-medium text-white/60 italic leading-tight">
-                  {currentStep ? getStepTarget(currentStep) : 'Vui lòng chờ...'}
+                  {currentStep ? getStepTarget(currentStep) : t("Vui lòng chờ...")}
                 </span>
               </div>
             </div>
@@ -319,7 +319,7 @@ const DirectionsPanel = ({
             <button 
               onClick={handleNextStep}
               className="text-blue-500 hover:text-blue-400 transition-all active:scale-75 drop-shadow-[0_0_10px_rgba(59,130,246,0.8)]"
-              title="Bước tiếp theo"
+              title={t("Bước tiếp theo")}
             >
               <ChevronUp size={48} strokeWidth={3} />
             </button>
@@ -328,7 +328,7 @@ const DirectionsPanel = ({
             <button 
               onClick={handlePrevStep}
               className="text-white/30 hover:text-white/60 transition-all active:scale-75 drop-shadow-[0_0_8px_rgba(0,0,0,0.5)]"
-              title="Bước trước đó"
+              title={t("Bước trước đó")}
             >
               <ChevronDown size={40} strokeWidth={3} />
             </button>
@@ -344,9 +344,7 @@ const DirectionsPanel = ({
             onClick={onStopNavigation}
             className="absolute bottom-10 left-10 z-[100] flex items-center gap-3 px-6 py-3.5 bg-rose-600/90 hover:bg-rose-500 text-white rounded-full shadow-lg font-black text-[9px] uppercase tracking-[0.15em] transition-all active:scale-95 border border-rose-400/20 group"
           >
-            <div className="p-1.5 bg-white/10 rounded-lg group-hover:rotate-90 transition-transform"><Power size={14} /></div>
-            Kết thúc
-          </motion.button>
+            <div className="p-1.5 bg-white/10 rounded-lg group-hover:rotate-90 transition-transform"><Power size={14} /></div>{t("Kết thúc")} </motion.button>
         )}
       </AnimatePresence>
     </>

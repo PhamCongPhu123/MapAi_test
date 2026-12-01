@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { Camera, X, Zap, ZapOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { captureWebFrame } from './image'
@@ -5,6 +6,7 @@ import ScanDialog from './ScanDialog'
 import Viewfinder from './Viewfinder'
 
 export default function WebScanCamera({ onCapture, onClose }) {
+  const { t } = useI18n()
   const preview = useRef(null)
   const track = useRef(null)
   const [ready, setReady] = useState(false)
@@ -42,8 +44,8 @@ export default function WebScanCamera({ onCapture, onClose }) {
         release()
         if (!disposed) {
           setError(failure.name === 'NotAllowedError'
-            ? 'Hãy cấp quyền camera trong trình duyệt hoặc đóng để chọn ảnh có sẵn.'
-            : 'Không mở được webcam. Bạn có thể đóng camera và chọn ảnh có sẵn.')
+            ? "Hãy cấp quyền camera trong trình duyệt hoặc đóng để chọn ảnh có sẵn."
+            : "Không mở được webcam. Bạn có thể đóng camera và chọn ảnh có sẵn.")
         }
       }
     }
@@ -63,7 +65,7 @@ export default function WebScanCamera({ onCapture, onClose }) {
       await track.current.applyConstraints({ advanced: [{ torch: !flash }] })
       setFlash(!flash)
     } catch {
-      setError('Webcam hiện không bật được đèn.')
+      setError("Webcam hiện không bật được đèn.")
     } finally {
       setChangingFlash(false)
     }
@@ -81,30 +83,30 @@ export default function WebScanCamera({ onCapture, onClose }) {
     <ScanDialog className="vt-dialog vt-webcam" titleId="vt-webcam-title" onClose={onClose}>
       <div className="vt-webcam-header">
         <div>
-          <h2 id="vt-webcam-title">Chụp ảnh</h2>
-          <p>Căn chữ trong khung và giữ máy ổn định.</p>
+          <h2 id="vt-webcam-title">{t("Chụp ảnh")}</h2>
+          <p>{t("Căn chữ trong khung và giữ máy ổn định.")}</p>
         </div>
-        <button type="button" className="vt-icon-button" onClick={onClose} aria-label="Đóng camera">
+        <button type="button" className="vt-icon-button" onClick={onClose} aria-label={t("Đóng camera")}>
           <X size={21} aria-hidden="true" />
         </button>
       </div>
       <div className="vt-frame vt-webcam-frame">
-        <video ref={preview} autoPlay playsInline muted aria-label="Hình ảnh từ webcam" />
+        <video ref={preview} autoPlay playsInline muted aria-label={t("Hình ảnh từ webcam")} />
         <Viewfinder />
-        {!ready && !error && <p className="vt-camera-status" role="status">Đang mở webcam…</p>}
+        {!ready && !error && <p className="vt-camera-status" role="status">{t("Đang mở webcam…")}</p>}
       </div>
       <div className="vt-webcam-controls">
-        <button type="button" className="vt-shutter" onClick={takePhoto} disabled={!ready} aria-label="Chụp từ webcam">
+        <button type="button" className="vt-shutter" onClick={takePhoto} disabled={!ready} aria-label={t("Chụp từ webcam")}>
           <Camera size={26} aria-hidden="true" />
         </button>
         {flashSupported && (
-          <button type="button" className="vt-icon-button vt-flash" aria-label="Đèn camera"
+          <button type="button" className="vt-icon-button vt-flash" aria-label={t("Đèn camera")}
             aria-pressed={flash} onClick={toggleFlash} disabled={changingFlash}>
             {flash ? <Zap size={22} aria-hidden="true" /> : <ZapOff size={22} aria-hidden="true" />}
           </button>
         )}
       </div>
-      {error && <p className="vt-camera-error" role="alert">{error}</p>}
+      {error && <p className="vt-camera-error" role="alert">{t(error)}</p>}
     </ScanDialog>
   )
 }

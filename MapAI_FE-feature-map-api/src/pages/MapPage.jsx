@@ -1,4 +1,6 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import LanguageSwitcher from '../components/LanguageSwitcher'
+import { useI18n } from '../i18n/useI18n'
+import React, { lazy, Suspense, useState, useRef, useEffect, useCallback } from 'react';
 import { ArrowLeft, Send, User, Sparkles, Search, ChevronRight, ChevronLeft, MessageSquare, Navigation, MapPin, Globe, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -9,7 +11,10 @@ import { askMapAI } from '../services/aiService';
 import { searchNearbyPlaces, searchCityWidePlaces } from '../services/mapServices';
 import { useToast } from '../hooks/useToast';
 
+const NearbyPassport = lazy(() => import('../features/travel-passport/NearbyPassport'));
+
 const MapPage = () => {
+  const { t } = useI18n()
   const navigate = useNavigate();
   const { addToast, removeToast } = useToast();
   const [input, setInput] = useState('');
@@ -20,6 +25,7 @@ const MapPage = () => {
   const [isSearchingNearby, setIsSearchingNearby] = useState(false);
   const [hasNearbyResults, setHasNearbyResults] = useState(false);
   const [pendingNearbySearch, setPendingNearbySearch] = useState(null);
+  const [passportFix, setPassportFix] = useState(null);
   const chatEndRef = useRef(null);
   const mapRef = useRef(null);
 
@@ -28,7 +34,7 @@ const MapPage = () => {
     if (!mapRef.current) return;
     
     setIsSearchingNearby(true);
-    const loadingToastId = addToast(`Đang tìm ${query} gần bạn...`, "loading", Infinity);
+    const loadingToastId = addToast(translate => translate("Đang tìm {query} gần bạn...", { query }), "loading", Infinity);
 
     try {
       const places = await searchNearbyPlaces(lat, lng, query, 2000);
@@ -37,9 +43,9 @@ const MapPage = () => {
       if (places && places.length > 0) {
         mapRef.current.setNearbyMarkers(places);
         setHasNearbyResults(true);
-        addToast(`Đã tìm thấy ${places.length} địa điểm gần bạn!`, "success");
+        addToast(translate => translate("Đã tìm thấy {count} địa điểm gần bạn!", { count: places.length }), "success");
       } else {
-        addToast(`Không tìm thấy ${query} nào ở gần đây.`, "info");
+        addToast(translate => translate("Không tìm thấy {query} nào ở gần đây.", { query }), "info");
       }
     } catch (error) {
       removeToast(loadingToastId);
@@ -53,6 +59,7 @@ const MapPage = () => {
 
   // Callback khi vị trí được xác định từ MapLibreView
   const handleLocationFound = useCallback((locData) => {
+    setPassportFix(locData);
     if (pendingNearbySearch) {
       executeNearbySearch(pendingNearbySearch, locData.lat, locData.lng);
     }
@@ -62,7 +69,9 @@ const MapPage = () => {
     if (!mapRef.current || isSearchingNearby) return;
 
     setIsSearchingNearby(true);
-    const loadingToastId = addToast(`Đang tìm ${suggestion.label} toàn thành phố...`, "loading", Infinity);
+    const loadingToastId = addToast(translate => translate("Đang tìm {category} toàn thành phố...", {
+      category: translate(suggestion.label),
+    }), "loading", Infinity);
 
     try {
       // Sử dụng API City-Wide mới cho các nút gợi ý dưới thanh tìm kiếm
@@ -73,9 +82,14 @@ const MapPage = () => {
       if (places && places.length > 0) {
         mapRef.current.setNearbyMarkers(places);
         setHasNearbyResults(true);
-        addToast(`Tìm thấy ${places.length} ${suggestion.label} tại Đà Nẵng!`, "success");
+        addToast(translate => translate("Tìm thấy {count} {category} tại Đà Nẵng!", {
+          count: places.length,
+          category: translate(suggestion.label),
+        }), "success");
       } else {
-        addToast(`Không tìm thấy ${suggestion.label} nào.`, "info");
+        addToast(translate => translate("Không tìm thấy {category} nào.", {
+          category: translate(suggestion.label),
+        }), "info");
       }
     } catch (error) {
       removeToast(loadingToastId);
@@ -98,9 +112,9 @@ const MapPage = () => {
     {
       id: crypto.randomUUID(),
       type: 'ai',
-      text: 'Chào bạn! Tôi là trợ lý MapAI. Bạn muốn khám phá địa điểm nào tại Đà Nẵng hôm nay? ✨',
+      text: "Chào bạn! Tôi là trợ lý MapAI. Bạn muốn khám phá địa điểm nào tại Đà Nẵng hôm nay? ✨",
       time: '10:00 AM',
-      suggestions: ['Những quán cafe view biển đẹp?', 'Đường đi tới Bán đảo Sơn Trà?', 'Món ngon đặc sản Đà Nẵng?']
+      suggestions: ["Những quán cafe view biển đẹp?", "Đường đi tới Bán đảo Sơn Trà?", "Món ngon đặc sản Đà Nẵng?"]
     }
   ]);
 
@@ -186,7 +200,7 @@ const MapPage = () => {
             handleFlyTo({
               lat: parseFloat(locObj.lat),
               lng: parseFloat(locObj.lng),
-              name: locObj.name || "Vị trí yêu cầu"
+              name: locObj.name || t("Vị trí yêu cầu")
             });
           } else {
             const locName = target_location || (typeof value === 'string' ? value : value?.name);
@@ -204,10 +218,10 @@ const MapPage = () => {
                     name: place.display_name || place.name || locName
                   });
                 } else {
-                  addToast(`Không lấy được tọa độ cho: ${locName}`, "error");
+                  addToast(translate => translate("Không lấy được tọa độ cho {place}.", { place: locName }), "error");
                 }
               } else {
-                addToast(`Không tìm thấy địa điểm: ${locName}`, "info");
+                addToast(translate => translate("Không tìm thấy địa điểm {place}.", { place: locName }), "info");
               }
             });
           }
@@ -222,7 +236,7 @@ const MapPage = () => {
             const destObj = {
               lat: parseFloat(destination.lat),
               lng: parseFloat(destination.lng),
-              name: destination.name || "Đích đến"
+              name: destination.name || t("Đích đến")
             };
             
             // Set vào DirectionsPanel
@@ -260,7 +274,7 @@ const MapPage = () => {
                   handleFlyTo(destObj);
                 }
               } else {
-                addToast(`Không tìm thấy đích đến: ${destName}`, "info");
+                addToast(translate => translate("Không tìm thấy đích đến {place}.", { place: destName }), "info");
               }
             });
           }
@@ -288,15 +302,15 @@ const MapPage = () => {
         if (type === 'CityWide' || type === 'CITY_SEARCH') {
           const query = search_query || value || messageText;
           console.log("Action: CityWide Search for:", query);
-          const loadingId = addToast(`Đang tìm ${query} tại Đà Nẵng...`, "loading", Infinity);
+          const loadingId = addToast(translate => translate("Đang tìm {query} tại Đà Nẵng...", { query }), "loading", Infinity);
           searchCityWidePlaces(query).then(places => {
             removeToast(loadingId);
             if (places && places.length > 0) {
               mapRef.current.setNearbyMarkers(places);
               setHasNearbyResults(true);
-              addToast(`Đã tìm thấy ${places.length} kết quả tại Đà Nẵng!`, "success");
+              addToast(translate => translate("Đã tìm thấy {count} kết quả tại Đà Nẵng!", { count: places.length }), "success");
             } else {
-              addToast(`Không tìm thấy kết quả cho "${query}".`, "info");
+              addToast(translate => translate("Không tìm thấy kết quả cho \"{query}\".", { query }), "info");
             }
           });
         }
@@ -305,9 +319,9 @@ const MapPage = () => {
         setTimeout(() => handleFlyTo(response.location), 1000);
       }
     } catch (error) {
-      const errorMessage = error.message === 'QUOTA_EXCEEDED' 
-        ? '🤖 Trợ lý AI đang tạm nghỉ chút (hết giới hạn miễn phí). Bạn vui lòng đợi 30 giây rồi hỏi tiếp nhé! 🙏'
-        : 'Rất tiếc, tôi đang gặp chút sự cố kỹ thuật. Bạn thử hỏi lại nhé! 🛠️';
+      const errorMessage = error.message === 'QUOTA_EXCEEDED'
+        ? "🤖 Trợ lý AI đang tạm nghỉ chút (hết giới hạn miễn phí). Bạn vui lòng đợi 30 giây rồi hỏi tiếp nhé! 🙏"
+        : "Rất tiếc, tôi đang gặp chút sự cố kỹ thuật. Bạn thử hỏi lại nhé! 🛠️";
 
       setMessages(prev => [...prev, {
         id: crypto.randomUUID(),
@@ -323,6 +337,8 @@ const MapPage = () => {
   return (
     <div className="flex h-screen w-full bg-[#0a0a0a] text-gray-100 overflow-hidden font-sans relative">
       
+      <LanguageSwitcher className="absolute top-2 right-2 z-50" />
+
       {/* --- PHẦN BẢN ĐỒ --- */}
       <motion.div 
         animate={{ width: isNavigating ? 'calc(100% - 80px)' : (isChatCollapsed ? '100%' : '70%') }}
@@ -331,14 +347,13 @@ const MapPage = () => {
         {!isNavigating && (
           <div className="absolute top-6 left-6 z-10 flex flex-col gap-4">
             <div className="flex items-center gap-4">
-              <motion.button onClick={() => navigate('/')} className="p-3 bg-white/10 backdrop-blur-md rounded-full border border-white/10 hover:bg-white/20 transition-all shadow-xl group">
+              <motion.button onClick={() => navigate('/')} aria-label={t("Về trang chủ MapAI")} className="p-3 bg-white/10 backdrop-blur-md rounded-full border border-white/10 hover:bg-white/20 transition-all shadow-xl group">
                 <ArrowLeft className="w-6 h-6 text-white group-hover:-translate-x-1 transition-transform" />
               </motion.button>
               <SearchBar />
               {!isDirectionsMode && (
                 <motion.button onClick={() => setIsDirectionsMode(true)} className="flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-950 rounded-full shadow-xl font-black text-[9px] uppercase tracking-[0.15em] transition-all border border-white/20">
-                  <Navigation size={14} className="text-blue-600" /> Chỉ đường
-                </motion.button>
+                  <Navigation size={14} className="text-blue-600" /> {t("Chỉ đường")} </motion.button>
               )}
             </div>
             
@@ -359,13 +374,16 @@ const MapPage = () => {
           setIsNavigating={setIsNavigating} 
           onLocationFound={handleLocationFound}
         />
+        {passportFix && !isDirectionsMode && !isNavigating && (
+          <Suspense fallback={null}><NearbyPassport key={passportFix.timestamp} fix={passportFix} /></Suspense>
+        )}
         <div className="absolute inset-0 pointer-events-none shadow-[inset_0_0_100px_rgba(0,0,0,0.8)]"></div>
       </motion.div>
 
       {/* --- NÚT TOGGLE CHAT (Ẩn khi đang dẫn đường) --- */}
       {!isNavigating && (
         <button
-          onClick={() => setIsChatCollapsed(!isChatCollapsed)}
+          aria-label={t(isChatCollapsed ? "Mở trợ lý" : "Ẩn trợ lý")} onClick={() => setIsChatCollapsed(!isChatCollapsed)}
           className="absolute z-50 top-1/2 -translate-y-1/2 transition-all duration-300 flex items-center justify-center w-8 h-12 bg-slate-900 border border-white/10 text-white rounded-l-xl hover:bg-blue-600 shadow-2xl"
           style={{ right: isChatCollapsed ? '0' : '30%' }}
         >
@@ -392,9 +410,7 @@ const MapPage = () => {
                 <div className="w-1 h-12 bg-gradient-to-b from-blue-600 to-transparent rounded-full"></div>
                 <Navigation size={20} className="text-blue-500" />
               </div>
-              <div className="writing-vertical text-[10px] font-black uppercase tracking-[0.3em] text-white/20 whitespace-nowrap rotate-180">
-                MapAI Focus Mode
-              </div>
+              <div className="writing-vertical text-[10px] font-black uppercase tracking-[0.3em] text-white/20 whitespace-nowrap rotate-180">{t("Chế độ tập trung MapAI")} </div>
             </div>
             <button onClick={() => setIsNavigating(false)} className="p-4 bg-white/5 hover:bg-white/10 rounded-2xl text-white/40 hover:text-rose-500 transition-all border border-white/5">
               <ArrowLeft size={20} />
@@ -408,11 +424,9 @@ const MapPage = () => {
                   <Sparkles className="w-5 h-5 text-white animate-pulse" />
                 </div>
                 <div>
-                  <h1 className="text-lg font-black text-white tracking-tight uppercase italic">MapAI Assistant</h1>
+                  <h1 className="text-lg font-black text-white tracking-tight uppercase italic">{t("Trợ lý MapAI")}</h1>
                   <p className="text-[10px] text-blue-400 font-black uppercase tracking-widest flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-ping"></span>
-                    AI Online & Ready
-                  </p>
+                    <span className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-ping"></span>{t("AI đang trực tuyến")} </p>
                 </div>
               </div>
             </header>
@@ -429,15 +443,14 @@ const MapPage = () => {
                         <div className={`px-5 py-4 rounded-3xl text-sm leading-relaxed shadow-xl ${
                           msg.type === 'user' ? 'bg-blue-600 text-white rounded-tr-none' : 'bg-white/[0.03] border border-white/10 text-gray-200 rounded-bl-none backdrop-blur-md'
                         }`}>
-                          {msg.text}
+                          {msg.type === "ai" ? t(msg.text) : msg.text}
                           {msg.location && msg.location.address && (
                             <motion.button 
                               whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
                               onClick={() => handleFlyTo(msg.location)}
                               className="mt-4 w-full flex items-center justify-center gap-2 py-2.5 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/30 rounded-xl text-blue-400 text-[10px] font-black uppercase tracking-widest transition-all"
                             >
-                              <MapPin size={12} /> Xem Trên Bản Đồ
-                            </motion.button>
+                              <MapPin size={12} /> {t("Xem Trên Bản Đồ")} </motion.button>
                           )}
                         </div>
                       </div>
@@ -445,10 +458,10 @@ const MapPage = () => {
                         <div className="flex flex-wrap gap-2 mt-2 ml-11">
                           {msg.suggestions.map((s, i) => (
                             <button 
-                              key={i} onClick={() => handleSend(null, s)}
+                              key={i} onClick={() => handleSend(null, t(s))}
                               className="px-3 py-1.5 bg-white/5 hover:bg-blue-500/20 border border-white/10 hover:border-blue-500/30 rounded-full text-[10px] text-gray-400 hover:text-blue-400 transition-all font-medium"
                             >
-                              {s}
+                              {t(s)}
                             </button>
                           ))}
                         </div>
@@ -477,10 +490,10 @@ const MapPage = () => {
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 group-focus-within:text-blue-500 transition-colors" />
                 <input
                   type="text" value={input} onChange={(e) => setInput(e.target.value)} disabled={isAiLoading}
-                  placeholder="Hỏi trợ lý MapAI..."
+                  placeholder={t("Hỏi trợ lý MapAI...")}
                   className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-4 pl-12 pr-14 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-[13px] text-white placeholder:text-gray-600"
                 />
-                <button type="submit" disabled={!input.trim() || isAiLoading} className="absolute right-2 top-1/2 -translate-y-1/2 p-2.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-30 disabled:grayscale text-white rounded-xl transition-all shadow-lg shadow-blue-500/30">
+                <button type="submit" aria-label={t("Gửi tin nhắn")} disabled={!input.trim() || isAiLoading} className="absolute right-2 top-1/2 -translate-y-1/2 p-2.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-30 disabled:grayscale text-white rounded-xl transition-all shadow-lg shadow-blue-500/30">
                   <Send className="w-4 h-4" />
                 </button>
               </form>

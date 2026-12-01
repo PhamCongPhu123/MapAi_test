@@ -14,8 +14,8 @@ function voiceIndex(voices, language) {
 }
 
 export async function speakTranslation(text, language, signal) {
-  const { locale, label } = SPEECH_LANGUAGES[language]
-  const unavailable = 'Thiết bị chưa có giọng đọc ' + label + ' khả dụng.'
+  const { locale } = SPEECH_LANGUAGES[language]
+  const unavailable = 'Thiết bị chưa có giọng đọc {language} khả dụng.'
   if (Capacitor.isNativePlatform()) {
     const { voices } = await TextToSpeech.getSupportedVoices()
     if (signal.aborted) return

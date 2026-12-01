@@ -1,8 +1,10 @@
+import { useI18n } from '../i18n/useI18n'
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Star, MapPin, Phone, Globe, Clock, Image as ImageIcon, ExternalLink, ChevronLeft, ChevronRight, MessageSquare } from 'lucide-react';
 
 const PlaceDetailPanel = ({ place, onClose, onStartDirections }) => {
+  const { t } = useI18n()
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   
@@ -110,7 +112,7 @@ const PlaceDetailPanel = ({ place, onClose, onStartDirections }) => {
 
           <div className="absolute bottom-6 left-8 right-8 z-20">
             <span className="px-3 py-1 rounded-md bg-blue-500/20 border border-blue-500/30 text-[8px] font-black uppercase tracking-[0.2em] text-blue-400 mb-2 inline-block">
-              {place.type || 'Địa điểm'}
+              {place.type || t("Địa điểm")}
             </span>
             <h2 className="text-xl font-black text-white leading-tight tracking-tight uppercase drop-shadow-lg">
               {place.name}
@@ -131,12 +133,12 @@ const PlaceDetailPanel = ({ place, onClose, onStartDirections }) => {
             <div className="p-4 bg-slate-900/40 border border-white/5 rounded-2xl flex flex-col items-center justify-center text-center group hover:border-blue-500/20 transition-colors">
               <Star size={16} className="text-amber-400 mb-2" fill="currentColor" />
               <span className="text-sm font-black text-white">{place.rating}</span>
-              <span className="text-[8px] font-bold text-slate-500 uppercase tracking-widest mt-1">Rating</span>
+              <span className="text-[8px] font-bold text-slate-500 uppercase tracking-widest mt-1">{t("Đánh giá")}</span>
             </div>
             <div className="p-4 bg-slate-900/40 border border-white/5 rounded-2xl flex flex-col items-center justify-center text-center group hover:border-blue-500/20 transition-colors">
               <ImageIcon size={16} className="text-blue-400 mb-2" />
               <span className="text-sm font-black text-white">{photos.length}</span>
-              <span className="text-[8px] font-bold text-slate-500 uppercase tracking-widest mt-1">Photos</span>
+              <span className="text-[8px] font-bold text-slate-500 uppercase tracking-widest mt-1">{t("Ảnh")}</span>
             </div>
           </div>
 
@@ -144,7 +146,7 @@ const PlaceDetailPanel = ({ place, onClose, onStartDirections }) => {
             <div className="flex items-center gap-4 p-4 bg-white/[0.02] border border-white/5 rounded-2xl hover:bg-white/[0.04] transition-all cursor-pointer group">
               <div className="p-2 bg-blue-500/10 rounded-lg text-blue-400 group-hover:scale-110 transition-transform"><MapPin size={18} /></div>
               <div className="flex-1 min-w-0">
-                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest mb-0.5">Địa chỉ</p>
+                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest mb-0.5">{t("Địa chỉ")}</p>
                 <p className="text-[10px] font-bold text-white truncate">{place.address}</p>
               </div>
             </div>
@@ -152,8 +154,8 @@ const PlaceDetailPanel = ({ place, onClose, onStartDirections }) => {
             <div className="flex items-center gap-4 p-4 bg-white/[0.02] border border-white/5 rounded-2xl hover:bg-white/[0.04] transition-all cursor-pointer group">
               <div className="p-2 bg-emerald-500/10 rounded-lg text-emerald-400 group-hover:scale-110 transition-transform"><Clock size={18} /></div>
               <div className="flex-1 min-w-0">
-                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest mb-0.5">Giờ mở cửa</p>
-                <p className="text-[10px] font-bold text-white">Đang mở cửa • Đến 22:00</p>
+                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest mb-0.5">{t("Giờ mở cửa")}</p>
+                <p className="text-[10px] font-bold text-white">{t("Đang mở cửa • Đến 22:00")}</p>
               </div>
             </div>
           </div>
@@ -168,7 +170,7 @@ const PlaceDetailPanel = ({ place, onClose, onStartDirections }) => {
               whileTap={{ scale: 0.98 }}
               className="flex-[2] py-4 bg-blue-600 text-white font-black rounded-2xl shadow-[0_10px_20px_rgba(59,130,246,0.3)] flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest transition-all hover:bg-blue-500"
             >
-              <span>Dẫn đường</span>
+              <span>{t("Dẫn đường")}</span>
               <ExternalLink size={14} />
             </motion.button>
             <motion.button 

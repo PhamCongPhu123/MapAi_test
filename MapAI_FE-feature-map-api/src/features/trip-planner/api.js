@@ -1,10 +1,7 @@
-import { decodeToken, request } from '../../services/api'
+import { request } from '../../services/api'
+import { getLanguage } from '../../i18n/language'
 
-export function deviceTripOwner() {
-  const token = localStorage.getItem('accessToken')
-  const id = token && decodeToken(token)?.id
-  return typeof id === 'string' && id ? id : null
-}
+export { localAccountId as deviceTripOwner } from '../../services/api'
 
 async function tripRequest(path, options) {
   const response = await request('/trip-planner' + path, { ...options, keepSessionOnFailure: true })
@@ -17,7 +14,7 @@ async function tripRequest(path, options) {
 }
 
 export function generateTrip(preferences, signal) {
-  return tripRequest('/generate', { method: 'POST', body: JSON.stringify(preferences), signal })
+  return tripRequest('/generate', { method: 'POST', body: JSON.stringify({ ...preferences, language: getLanguage() }), signal })
 }
 
 export function fetchTripGraph() {

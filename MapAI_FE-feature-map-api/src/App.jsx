@@ -15,7 +15,10 @@ import ProtectedRoute from './components/ProtectedRoute'
 import { OFFLINE_TOOLKIT_PATH } from './features/offline-toolkit/config'
 import { TRIP_PLANNER_PATH } from './features/trip-planner/config'
 import { VISUAL_TRANSLATOR_PATH } from './features/visual-translator/config'
+import { TRAVEL_PASSPORT_PATH } from './features/travel-passport/config'
 import { useAuth } from './hooks/useAuth'
+import { useLocalAccountId } from './hooks/useLocalAccountId'
+import { useI18n } from './i18n/useI18n'
 
 // Admin Pages
 import AdminLayout from './pages/Admin/AdminLayout'
@@ -29,9 +32,13 @@ const OfflineToolkit = lazy(() => import('./pages/OfflineToolkit'))
 const TripPlanner = lazy(() => import('./pages/TripPlanner'))
 const TripSync = lazy(() => import('./features/trip-planner/TripSync'))
 const VisualTranslator = lazy(() => import('./pages/VisualTranslator'))
+const TravelPassport = lazy(() => import('./pages/TravelPassport'))
+const PassportSync = lazy(() => import('./features/travel-passport/PassportSync'))
 
 function App() {
+  const { t, language } = useI18n()
   const { user } = useAuth();
+  const passportOwner = useLocalAccountId();
 
   // Helper to get redirect path based on role
   const getHomeRedirect = () => {
@@ -41,20 +48,26 @@ function App() {
 
   return <>
     <Routes>
+      <Route path={TRAVEL_PASSPORT_PATH} element={
+        <Suspense fallback={<p className="p-6" role="status">{t('Đang mở hộ chiếu…')}</p>}>
+          <TravelPassport />
+        </Suspense>
+      } />
+
       <Route path={VISUAL_TRANSLATOR_PATH} element={
-        <Suspense fallback={<p className="p-6" role="status">Đang mở quét dịch…</p>}>
+        <Suspense fallback={<p className="p-6" role="status">{t('Đang mở quét dịch…')}</p>}>
           <VisualTranslator />
         </Suspense>
       } />
 
       <Route path={TRIP_PLANNER_PATH} element={
-        <Suspense fallback={<p className="p-6" role="status">Đang mở lịch trình…</p>}>
+        <Suspense fallback={<p className="p-6" role="status">{t('Đang mở lịch trình…')}</p>}>
           <TripPlanner />
         </Suspense>
       } />
 
       <Route path={OFFLINE_TOOLKIT_PATH} element={
-        <Suspense fallback={<p className="p-6" role="status">Đang mở sổ tay…</p>}>
+        <Suspense fallback={<p className="p-6" role="status">{t('Đang mở sổ tay…')}</p>}>
           <OfflineToolkit />
         </Suspense>
       } />
@@ -65,7 +78,7 @@ function App() {
         
         {/* Auth routes - redirect to home if already logged in */}
         <Route path="/login" element={user ? <Navigate to={getHomeRedirect()} replace /> : (
-          <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ''}>
+          <GoogleOAuthProvider locale={language} clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ''}>
             <Login />
           </GoogleOAuthProvider>
         )} />
@@ -103,6 +116,9 @@ function App() {
     </Routes>
     {user?.id && (
       <Suspense fallback={null}><TripSync ownerId={user.id} /></Suspense>
+    )}
+    {passportOwner && (
+      <Suspense fallback={null}><PassportSync ownerId={passportOwner} /></Suspense>
     )}
   </>
 }

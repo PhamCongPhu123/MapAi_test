@@ -1,3 +1,5 @@
+import LanguageSwitcher from '../components/LanguageSwitcher'
+import { useI18n } from '../i18n/useI18n'
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -14,6 +16,7 @@ import {
 } from "lucide-react";
 
 export default function ResetPassword() {
+  const { t } = useI18n()
   const [searchParams] = useSearchParams();
   const userId = searchParams.get("userId");
   const token = searchParams.get("token");
@@ -54,12 +57,6 @@ export default function ResetPassword() {
     // Fix potential issue where '+' in token is replaced by ' ' by URLSearchParams
     const fixedToken = token ? token.replace(/ /g, '+') : token;
 
-    console.log("Reset Password Payload:", {
-      userId,
-      token: fixedToken,
-      newPassword: " (hidden) "
-    });
-
     try {
       await resetPassword({
         userId,
@@ -92,6 +89,7 @@ export default function ResetPassword() {
         <div className="absolute bottom-[-15%] right-[-10%] w-[45%] h-[45%] bg-indigo-600/5 rounded-full blur-[100px]"></div>
       </div>
 
+      <LanguageSwitcher className="absolute right-4 top-4 z-30" />
       <main className="flex-grow flex items-center justify-center px-4 relative z-10">
         <motion.div 
           initial={{ opacity: 0, scale: 0.98 }}
@@ -99,8 +97,8 @@ export default function ResetPassword() {
           className="w-full max-w-[430px]"
         >
           <div className="text-center mb-6">
-            <h1 className="text-2xl font-black text-white mb-1.5 tracking-tight">Thiết lập mật khẩu mới</h1>
-            <p className="text-slate-500 font-bold text-[11px] uppercase tracking-[0.1em]">Khôi phục quyền truy cập hệ thống</p>
+            <h1 className="text-2xl font-black text-white mb-1.5 tracking-tight">{t("Thiết lập mật khẩu mới")}</h1>
+            <p className="text-slate-500 font-bold text-[11px] uppercase tracking-[0.1em]">{t("Khôi phục quyền truy cập hệ thống")}</p>
           </div>
 
           <motion.div 
@@ -115,18 +113,14 @@ export default function ResetPassword() {
                     <CheckCircle2 className="text-emerald-500 w-8 h-8" />
                   </div>
                 </div>
-                <h3 className="text-white font-black text-lg">Thành công!</h3>
-                <p className="text-slate-400 text-sm font-medium leading-relaxed">
-                  Mật khẩu của bạn đã được cập nhật. Hệ thống sẽ tự động chuyển hướng về trang đăng nhập sau vài giây.
-                </p>
+                <h3 className="text-white font-black text-lg">{t("Thành công!")}</h3>
+                <p className="text-slate-400 text-sm font-medium leading-relaxed">{t("Mật khẩu của bạn đã được cập nhật. Hệ thống sẽ tự động chuyển hướng về trang đăng nhập sau vài giây.")} </p>
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => navigate("/login")}
                   className="w-full py-3 bg-white text-slate-950 font-black rounded-xl text-sm transition-all"
-                >
-                  Đăng nhập ngay
-                </motion.button>
+                >{t("Đăng nhập ngay")} </motion.button>
               </div>
             ) : (
               <div className="space-y-6">
@@ -136,7 +130,7 @@ export default function ResetPassword() {
                     animate={{ opacity: 1, y: 0 }}
                     className="bg-rose-500/5 border border-rose-500/20 p-3 rounded-xl flex items-center gap-3 text-rose-400 text-[11px] font-bold"
                   >
-                    <AlertCircle size={14} className="shrink-0" /> {error}
+                    <AlertCircle size={14} className="shrink-0" /> {t(error)}
                   </motion.div>
                 )}
 
@@ -150,12 +144,13 @@ export default function ResetPassword() {
                         disabled={!userId || !token || isLoading}
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="Mật khẩu mới"
+                        placeholder={t("Mật khẩu mới")}
                         className="w-full pl-11 pr-11 py-3.5 bg-slate-950/50 border border-white/5 rounded-xl focus:border-blue-500/30 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all placeholder:text-slate-800 text-white font-bold text-[13px] disabled:opacity-50"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
+                        aria-label={t(showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu')}
                         className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-white transition-colors"
                       >
                         {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -170,7 +165,7 @@ export default function ResetPassword() {
                         disabled={!userId || !token || isLoading}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Xác nhận mật khẩu mới"
+                        placeholder={t("Xác nhận mật khẩu mới")}
                         className="w-full pl-11 pr-11 py-3.5 bg-slate-950/50 border border-white/5 rounded-xl focus:border-blue-500/30 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all placeholder:text-slate-800 text-white font-bold text-[13px] disabled:opacity-50"
                       />
                     </div>
@@ -186,7 +181,7 @@ export default function ResetPassword() {
                       <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                     ) : (
                       <>
-                        <span>Cập nhật mật khẩu</span>
+                        <span>{t("Cập nhật mật khẩu")}</span>
                         <ArrowRight size={16} />
                       </> 
                     )}

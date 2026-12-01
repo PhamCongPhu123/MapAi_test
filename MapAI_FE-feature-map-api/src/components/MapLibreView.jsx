@@ -1,3 +1,5 @@
+import { useI18n } from '../i18n/useI18n'
+import { subscribeLanguage, translate } from '../i18n/language'
 import React, { useEffect, useRef, useState, useCallback, useImperativeHandle } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -33,7 +35,66 @@ const CATEGORY_CONFIG = {
   'default': { color: '#95afc0', icon: 'MapPin' }
 };
 
+function createPlacePopup({ name, lng, lat, address, accent }) {
+  const popup = new maplibregl.Popup({
+    offset: [0, -10],
+    closeButton: true,
+    ...(accent && { className: 'custom-search-popup' }),
+  });
+  const content = document.createElement('div');
+  content.className = 'relative min-w-[220px] overflow-hidden rounded-2xl border border-white/10 bg-slate-900 p-4 text-white shadow-2xl';
+
+  if (accent) {
+    const stripe = document.createElement('div');
+    stripe.className = 'absolute inset-x-0 top-0 h-1';
+    stripe.style.backgroundColor = accent;
+    content.append(stripe);
+  }
+
+  const title = document.createElement('h3');
+  title.className = 'mb-2 pr-4 text-sm font-bold';
+  title.textContent = name;
+  content.append(title);
+  if (address) {
+    const subtitle = document.createElement('p');
+    subtitle.className = 'mb-3 line-clamp-2 text-[10px] text-slate-400';
+    subtitle.textContent = address;
+    content.append(subtitle);
+  }
+
+  const actions = document.createElement('div');
+  actions.className = 'grid grid-cols-2 gap-2';
+  const details = document.createElement('button');
+  details.type = 'button';
+  details.className = 'rounded-lg bg-blue-600 py-2 text-[9px] font-black uppercase hover:bg-blue-500';
+  details.onclick = () => window.showPlaceDetails?.(name, lng, lat);
+  const directions = document.createElement('button');
+  directions.type = 'button';
+  directions.className = 'rounded-lg bg-slate-800 py-2 text-[9px] font-black uppercase hover:bg-slate-700';
+  directions.onclick = () => window.startDirectionsFromPopup?.(name, lng, lat);
+  actions.append(details, directions);
+  content.append(actions);
+
+  function updateLabels() {
+    details.textContent = translate('CHI TIẾT');
+    directions.textContent = translate('ĐƯỜNG ĐI');
+    popup.getElement()?.querySelector('.maplibregl-popup-close-button')?.setAttribute('aria-label', translate('Đóng'));
+  }
+
+  let unsubscribe;
+  popup.on('open', () => {
+    updateLabels();
+    unsubscribe = subscribeLanguage(updateLabels);
+  });
+  popup.on('close', () => {
+    unsubscribe?.();
+    unsubscribe = undefined;
+  });
+  return popup.setDOMContent(content);
+}
+
 const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigating, setIsNavigating, onLocationFound }) => {
+  const { t } = useI18n()
   const [searchParams] = useSearchParams();
   const mapContainer = useRef(null);
   const map = useRef(null);
@@ -121,22 +182,13 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
         .setLngLat([place.lng, place.lat])
         .addTo(map.current);
 
-      const popupContent = `
-        <div class="relative p-4 bg-slate-900/90 backdrop-blur-xl text-white rounded-2xl border border-white/10 shadow-2xl min-w-[240px] overflow-hidden">
-          <div class="absolute top-0 left-0 w-full h-1" style="background-color: ${color}"></div>
-          <h3 class="text-sm font-bold mb-1 mt-1 pr-4 truncate">${place.name}</h3>
-          <p class="text-[10px] text-slate-400 mb-4 line-clamp-2">${place.displayName || place.location?.formattedAddress || ''}</p>
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="window.showPlaceDetails('${place.name.replace(/'/g, "\\'")}', ${place.lng}, ${place.lat})" class="py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-[9px] font-black rounded-xl uppercase tracking-wider transition-colors shadow-lg shadow-blue-600/20">CHI TIẾT</button>
-            <button onclick="window.startDirectionsFromPopup('${place.name.replace(/'/g, "\\'")}', ${place.lng}, ${place.lat})" class="py-2.5 bg-white/10 hover:bg-white/20 text-white text-[9px] font-black rounded-xl uppercase tracking-wider transition-colors border border-white/10">ĐƯỜNG ĐI</button>
-          </div>
-        </div>
-      `;
-
-      const popup = new maplibregl.Popup({ offset: [0, -10], closeButton: true, className: 'custom-search-popup' })
-        .setHTML(popupContent);
-      
-      marker.setPopup(popup);
+      marker.setPopup(createPlacePopup({
+        name: place.name,
+        lng: place.lng,
+        lat: place.lat,
+        address: place.displayName || place.location?.formattedAddress,
+        accent: color,
+      }));
       nearbyMarkersRef.current.push(marker);
       bounds.extend([place.lng, place.lat]);
     });
@@ -293,7 +345,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
     flyTo: (options) => {
       if (map.current) {
         map.current.flyTo(options);
-        if (options.center) addSearchMarker(options.center[0], options.center[1], options.title || "Vị trí tìm thấy");
+        if (options.center) addSearchMarker(options.center[0], options.center[1], options.title || t("Vị trí tìm thấy"));
       }
     },
     toggleView: (mode) => handleToggleView(mode),
@@ -313,11 +365,17 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
     if (lat && lng && map.current) {
       const lonNum = parseFloat(lng);
       const latNum = parseFloat(lat);
+      if (!Number.isFinite(latNum) || Math.abs(latNum) > 90 || !Number.isFinite(lonNum) || Math.abs(lonNum) > 180) return;
+      const name = searchParams.get('name') || translate("Địa điểm đã chọn");
       clearNearbyMarkers();
       map.current.flyTo({ center: [lonNum, latNum], zoom: 16, essential: true, duration: 3000 });
-      addSearchMarker(lonNum, latNum, "Địa điểm đã chọn");
+      addSearchMarker(lonNum, latNum);
+      if (searchParams.get('directions') === '1') {
+        setInitialDestination({ name, lat: latNum, lng: lonNum });
+        setIsDirectionsMode(true);
+      }
     }
-  }, [searchParams, isLoaded, addSearchMarker, clearNearbyMarkers]);
+  }, [searchParams, isLoaded, addSearchMarker, clearNearbyMarkers, setIsDirectionsMode]);
 
   const handleLocateUser = useCallback((forceUpdateInitialOrigin = false) => {
     const isForce = forceUpdateInitialOrigin === true;
@@ -339,7 +397,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
     const loadingId = addToast("Đang xác định vị trí của bạn...", "loading", Infinity);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        const { longitude, latitude } = position.coords;
+        const { longitude, latitude, accuracy } = position.coords;
         removeToast(loadingId);
         if (!map.current) return;
         
@@ -356,7 +414,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
         setIsUserLocating(true);
         sessionStorage.setItem('user_location', JSON.stringify(locData));
         
-        if (onLocationFound) onLocationFound(locData);
+        if (onLocationFound) onLocationFound({ ...locData, accuracy, timestamp: position.timestamp });
         if (forceUpdateInitialOrigin) setInitialOrigin(locData);
 
         addToast("Đã định vị thành công!", "success");
@@ -364,7 +422,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
       (error) => { 
         console.error("Geolocation error:", error);
         removeToast(loadingId); 
-        addToast("Không thể lấy vị trí.", "error"); 
+        addToast("Không thể lấy vị trí.", "error");
         setIsUserLocating(false);
       },
       { enableHighAccuracy: true, timeout: 10000 }
@@ -400,16 +458,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
       map.current.on('click', (e) => {
         const poi = map.current.queryRenderedFeatures([ [e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10] ]).find(f => f.properties?.name);
         if (!poi) return;
-        const popupContent = `
-          <div class="relative p-4 bg-slate-900 text-white rounded-2xl border border-white/10 shadow-2xl min-w-[220px]">
-            <h3 class="text-sm font-bold mb-3">${poi.properties.name}</h3>
-            <div class="grid grid-cols-2 gap-2">
-              <button onclick="window.showPlaceDetails('${poi.properties.name}', ${e.lngLat.lng}, ${e.lngLat.lat})" class="py-2 bg-blue-600 text-white text-[9px] font-black rounded-lg uppercase">CHI TIẾT</button>
-              <button onclick="window.startDirectionsFromPopup('${poi.properties.name}', ${e.lngLat.lng}, ${e.lngLat.lat})" class="py-2 bg-slate-800 text-white text-[9px] font-black rounded-lg uppercase">ĐƯỜNG ĐI</button>
-            </div>
-          </div>
-        `;
-        new maplibregl.Popup({ offset: [0, -10], closeButton: true }).setLngLat(e.lngLat).setHTML(popupContent).addTo(map.current);
+        createPlacePopup({ name: poi.properties.name, ...e.lngLat }).setLngLat(e.lngLat).addTo(map.current);
       });
     } catch (_err) { setMapError("Không thể khởi tạo bản đồ."); }
     return () => { if (map.current) { map.current.remove(); map.current = null; } };
@@ -425,7 +474,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
         addToast("Không tìm thấy thông tin chi tiết cho địa điểm này.", "info");
       }
     } catch (_error) { 
-      addToast("Không thể tải thông tin từ hệ thống.", "error"); 
+      addToast("Không thể tải thông tin từ hệ thống.", "error");
     } finally { 
       setIsDetailLoading(false); 
     }
@@ -453,7 +502,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
       searchMarkerRef.current = null;
     }
 
-    const loadingToastId = addToast(`Đang tìm đường...`, "loading", Infinity);
+    const loadingToastId = addToast("Đang tìm đường...", "loading", Infinity);
     try {
       const route = await fetchRoute(origin, destination, mode);
       map.current.addSource('route', { type: 'geojson', data: { type: 'Feature', geometry: route.geometry } });
@@ -483,7 +532,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
     } catch (_error) { 
       console.error("Route error:", _error);
       removeToast(loadingToastId); 
-      addToast("Lỗi tìm đường", "error"); 
+      addToast("Lỗi tìm đường", "error");
     }
   }, [addToast, removeToast, clearRoute]);
 
@@ -547,7 +596,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
           />
         )}
       </AnimatePresence>
-      <MapStatusOverlays isLoaded={isLoaded} mapError={mapError} isDetailLoading={isDetailLoading} />
+      <MapStatusOverlays isLoaded={isLoaded} mapError={t(mapError)} isDetailLoading={isDetailLoading} />
       <div className="absolute bottom-10 right-10 z-20 flex flex-col gap-3 items-end">
         <NavigationControls map={map.current} onLocate={handleLocateUser} bearing={bearing} isUserLocating={isUserLocating} />
         <ViewToggle is3D={is3D} onToggle={() => handleToggleView()} />

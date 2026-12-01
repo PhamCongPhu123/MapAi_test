@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n'
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 
 export default function Register() {
+  const { t } = useI18n()
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -89,8 +91,8 @@ export default function Register() {
           className="w-full max-w-[430px]"
         >
           <div className="text-center mb-6">
-            <h1 className="text-2xl font-black text-white mb-1.5 tracking-tight">Yêu cầu cấp quyền</h1>
-            <p className="text-slate-500 font-bold text-[11px] uppercase tracking-[0.1em]">Khởi tạo tài khoản hệ thống MapAI</p>
+            <h1 className="text-2xl font-black text-white mb-1.5 tracking-tight">{t("Yêu cầu cấp quyền")}</h1>
+            <p className="text-slate-500 font-bold text-[11px] uppercase tracking-[0.1em]">{t("Khởi tạo tài khoản hệ thống MapAI")}</p>
           </div>
 
           <motion.div 
@@ -112,12 +114,12 @@ export default function Register() {
                   <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
                   <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.66l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                 </svg>
-                <span>Đăng ký nhanh với Google</span>
+                <span>{t("Đăng ký nhanh với Google")}</span>
               </motion.button>
 
               <div className="relative flex items-center">
                 <div className="flex-grow border-t border-white/5"></div>
-                <span className="mx-4 text-[8px] font-black text-slate-600 uppercase tracking-[0.4em]">MapAI Identity</span>
+                <span className="mx-4 text-[8px] font-black text-slate-600 uppercase tracking-[0.4em]">{t("Thông tin đăng ký")}</span>
                 <div className="flex-grow border-t border-white/5"></div>
               </div>
 
@@ -129,7 +131,7 @@ export default function Register() {
                     exit={{ opacity: 0, y: -10 }}
                     className="bg-rose-500/5 border border-rose-500/20 p-2.5 rounded-lg flex items-center gap-2 text-rose-400 text-[10px] font-bold"
                   >
-                    <AlertCircle size={12} /> {error}
+                    <AlertCircle size={12} /> {t(error)}
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -142,7 +144,7 @@ export default function Register() {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Họ và tên của bạn"
+                    placeholder={t("Họ và tên của bạn")}
                     className="w-full pl-11 pr-4 py-3 bg-slate-950/50 border border-white/5 rounded-xl focus:border-blue-500/30 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all placeholder:text-slate-800 text-white font-bold text-[13px]"
                   />
                 </div>
@@ -154,7 +156,7 @@ export default function Register() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Địa chỉ Email"
+                    placeholder={t("Địa chỉ Email")}
                     className="w-full pl-11 pr-4 py-3 bg-slate-950/50 border border-white/5 rounded-xl focus:border-blue-500/30 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all placeholder:text-slate-800 text-white font-bold text-[13px]"
                   />
                 </div>
@@ -166,12 +168,13 @@ export default function Register() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Mật khẩu bảo mật"
+                    placeholder={t("Mật khẩu bảo mật")}
                     className="w-full pl-11 pr-11 py-3 bg-slate-950/50 border border-white/5 rounded-xl focus:border-blue-500/30 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all placeholder:text-slate-800 text-white font-bold text-[13px]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={t(showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu')}
                     className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-white transition-colors"
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -180,9 +183,7 @@ export default function Register() {
               </div>
 
               <div className="px-1">
-                <p className="text-[10px] text-slate-500 leading-relaxed">
-                  Bằng cách đăng ký, bạn đồng ý với <span className="text-blue-500 font-bold cursor-pointer hover:underline">Điều khoản dịch vụ</span> và <span className="text-blue-500 font-bold cursor-pointer hover:underline">Chính sách bảo mật</span> của MapAI.
-                </p>
+                <p className="text-[10px] text-slate-500 leading-relaxed">{t("Bằng cách đăng ký, bạn đồng ý với")} <span className="text-blue-500 font-bold cursor-pointer hover:underline">{t("Điều khoản dịch vụ")}</span> {t("và")} <span className="text-blue-500 font-bold cursor-pointer hover:underline">{t("Chính sách bảo mật")}</span>{t(" của MapAI.")} </p>
               </div>
 
               <motion.button
@@ -195,7 +196,7 @@ export default function Register() {
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                 ) : (
                   <>
-                    <span>Tạo tài khoản MapAI</span>
+                    <span>{t("Tạo tài khoản MapAI")}</span>
                     <ArrowRight size={14} />
                   </>
                 )}
@@ -203,14 +204,10 @@ export default function Register() {
             </form>
 
             <div className="mt-7 text-center pt-5 border-t border-white/5">
-              <p className="text-slate-500 font-bold text-[11px]">
-                Đã có tài khoản hệ thống?
-                <button 
+              <p className="text-slate-500 font-bold text-[11px]">{t("Đã có tài khoản hệ thống?")} <button
                   onClick={() => navigate("/login")} 
                   className="text-white ml-2 hover:text-blue-500 font-black transition-colors"
-                >
-                  Đăng nhập ngay
-                </button>
+                >{t("Đăng nhập ngay")} </button>
               </p>
             </div>
           </motion.div>
