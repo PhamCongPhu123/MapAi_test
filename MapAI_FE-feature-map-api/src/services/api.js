@@ -48,11 +48,41 @@ export const decodeToken = (token) => {
   }
 };
 
+let pendingRefresh;
+
+function refreshSession({ userId, refreshToken }) {
+  if (pendingRefresh?.userId === userId && pendingRefresh.refreshToken === refreshToken) {
+    return pendingRefresh.task;
+  }
+
+  const task = fetch(`${API_BASE_URL}/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken, userId }),
+    signal: AbortSignal.timeout?.(15000),
+  }).then(async (response) => {
+    if (!response.ok) return { response };
+
+    const tokens = await response.json();
+    const current = getTokens();
+    if (current.userId !== userId || current.refreshToken !== refreshToken) return {};
+
+    saveTokens(tokens.accessToken, tokens.refreshToken, userId);
+    return { accessToken: tokens.accessToken };
+  }).finally(() => {
+    if (pendingRefresh?.task === task) pendingRefresh = undefined;
+  });
+
+  pendingRefresh = { userId, refreshToken, task };
+  return task;
+}
+
 /**
  * Hàm gọi API dùng chung (thay thế Axios interceptor)
  */
 export const request = async (endpoint, options = {}) => {
   const { accessToken, refreshToken, userId } = getTokens();
+  const { keepSessionOnFailure = false, ...fetchOptions } = options;
 
   // 1. Request Interceptor: Thêm Authorization Header
   const headers = {
@@ -70,7 +100,7 @@ export const request = async (endpoint, options = {}) => {
   }
 
   const config = {
-    ...options,
+    ...fetchOptions,
     headers,
   };
 
@@ -78,30 +108,35 @@ export const request = async (endpoint, options = {}) => {
 
   // 2. Response Interceptor: Xử lý 401 Unauthorized và Refresh Token
   if (response.status === 401 && refreshToken && userId) {
+    const session = getTokens();
+    if (session.userId !== userId || !session.refreshToken) return response;
+
     try {
-      // Thử refresh token
-      const refreshResponse = await fetch(`${API_BASE_URL}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken, userId })
-      });
+      const refreshed = session.accessToken !== accessToken
+        ? { accessToken: session.accessToken }
+        : await refreshSession(session);
+      const current = getTokens();
+      if (current.userId !== userId) return response;
 
-      if (refreshResponse.ok) {
-        const newTokens = await refreshResponse.json();
-        saveTokens(newTokens.accessToken, newTokens.refreshToken, userId);
-
-        // Thử lại request ban đầu với token mới
-        headers['Authorization'] = `Bearer ${newTokens.accessToken}`;
+      if (refreshed.accessToken && current.accessToken === refreshed.accessToken) {
+        headers['Authorization'] = `Bearer ${refreshed.accessToken}`;
         response = await fetch(`${API_BASE_URL}${endpoint}`, { ...config, headers });
-      } else {
+      } else if (!keepSessionOnFailure && current.refreshToken === session.refreshToken) {
         // Refresh thất bại -> Logout
         clearTokens();
         window.location.href = '/login';
+      } else if (refreshed.response?.status >= 500 || refreshed.response?.status === 429) {
+        return refreshed.response;
       }
     } catch (error) {
+      if (keepSessionOnFailure) throw error;
+
       console.error("Lỗi khi refresh token:", error);
-      clearTokens();
-      window.location.href = '/login';
+      const current = getTokens();
+      if (current.userId === userId && current.refreshToken === session.refreshToken) {
+        clearTokens();
+        window.location.href = '/login';
+      }
     }
   }
 

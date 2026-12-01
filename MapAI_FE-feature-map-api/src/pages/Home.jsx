@@ -1,3 +1,4 @@
+import { TRIP_PLANNER_PATH } from '../features/trip-planner/config'
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence, useScroll, useTransform, useInView } from 'framer-motion'
@@ -168,6 +169,14 @@ function Home() {
               <span>Khám phá Đà Nẵng</span>
               <Compass className="w-4 h-4 group-hover:text-blue-400 transition-colors" />
             </motion.button>
+            <button
+              type="button"
+              onClick={() => navigate(TRIP_PLANNER_PATH)}
+              className="w-full sm:w-auto px-6 py-4 bg-teal-800 text-white text-sm font-black rounded-xl flex items-center justify-center gap-2 hover:bg-teal-700"
+            >
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
+              Lập lịch trình
+            </button>
           </div>
 
           {/* Interactive Preview */}

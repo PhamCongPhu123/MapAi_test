@@ -36,6 +36,8 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 var dataSourceBuilder = new Npgsql.NpgsqlDataSourceBuilder(connectionString);
 dataSourceBuilder.EnableDynamicJson();
 var dataSource = dataSourceBuilder.Build();
+builder.Services.AddSingleton(dataSource);
+builder.Services.AddMemoryCache();
 
 builder.Services.AddDbContext<MapAIContext>(options =>
     options.UseNpgsql(dataSource));
@@ -62,6 +64,9 @@ builder.Services.AddScoped<ILocationService, LocationService>();
 builder.Services.AddScoped<IMapService, MapService>();
 builder.Services.AddScoped<IFoursquareService, FoursquareService>();
 builder.Services.AddScoped<IAiService, AiService>();
+builder.Services.AddSingleton<OsmTripMapRepository>();
+builder.Services.AddScoped<TripPlannerService>();
+builder.Services.AddScoped<TripSyncRepository>();
 
 // Authentication & JWT
 var jwtSecret = builder.Configuration["Jwt:Secret"] ?? "default_secret_key_change_me_in_production";

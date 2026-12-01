@@ -28,7 +28,8 @@ namespace MapAI.Infrastructure.Repositories
             object responseSchema, 
             string userMessage, 
             List<ChatMessage>? chatHistory = null, 
-            double temperature = 0.3)
+            double temperature = 0.3,
+            CancellationToken cancellationToken = default)
         {
             var contents = new List<object>();
 
@@ -69,10 +70,10 @@ namespace MapAI.Infrastructure.Repositories
 
             var requestUri = new Uri($"https://generativelanguage.googleapis.com/v1beta/models/{_modelId}:generateContent?key={_apiKey}");
             
-            return await CallGeminiApiWithRetryAsync(payload, requestUri);
+            return await CallGeminiApiWithRetryAsync(payload, requestUri, cancellationToken);
         }
 
-        private async Task<string> CallGeminiApiWithRetryAsync(object payload, Uri requestUri)
+        private async Task<string> CallGeminiApiWithRetryAsync(object payload, Uri requestUri, CancellationToken cancellationToken)
         {
             var jsonOptions = new JsonSerializerOptions 
             { 
@@ -89,26 +90,26 @@ namespace MapAI.Infrastructure.Repositories
                 {
                     if (i > 0)
                     {
-                        await Task.Delay(delayMs);
+                        await Task.Delay(delayMs, cancellationToken);
                         delayMs *= 2;
                     }
                     using var content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
-                    using var response = await _httpClient.PostAsync(requestUri, content);
+                    using var response = await _httpClient.PostAsync(requestUri, content, cancellationToken);
 
                     if (response.IsSuccessStatusCode)
                     {
-                        var responseString = await response.Content.ReadAsStringAsync();
+                        var responseString = await response.Content.ReadAsStringAsync(cancellationToken);
                         return ExtractTextFromResponse(responseString);
                     }
 
-                    var errorBody = await response.Content.ReadAsStringAsync();
+                    var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
                     _logger.LogError("Gemini API Error. Status: {Status}, Body: {Body}", (int)response.StatusCode, errorBody);
 
                     if ((int)response.StatusCode == 429 || (int)response.StatusCode >= 500) continue;
 
                     throw new Exception($"Gemini API error: {response.StatusCode} - {errorBody}");
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
                 {
                     _logger.LogError(ex, "Error calling Gemini API");
                     if (i == maxRetries) throw;

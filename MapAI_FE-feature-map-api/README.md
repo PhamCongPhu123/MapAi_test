@@ -75,5 +75,14 @@ Mở nút **SOS** trên thanh điều hướng hoặc truy cập `/offline-toolk
 - **Capacitor** — cấu hình lấy tệp từ `dist`. Sau khi build, dùng `npx cap add android` hoặc `npx cap add ios` cho lần thiết lập đầu tiên, sau đó dùng `npx cap sync` để cập nhật gói ứng dụng. Android cần Android Studio và SDK tương ứng. iOS cần macOS và Xcode.
 - **Gọi điện** — liên kết `tel:` mở ứng dụng điện thoại mặc định. Cuộc gọi dùng dịch vụ thoại của thiết bị.
 
+### Lập lịch trình du lịch thông minh
+
+Mở **Lịch trình** hoặc truy cập `/trip-planner`. Sau khi đăng nhập và có Internet, chọn số ngày, số người, ngân sách cả nhóm và sở thích. API MapAI gửi danh sách địa điểm từ MapAI và OpenStreetMap cho Gemini. Mức chi phí hiển thị là ước tính.
+
+- **Máy chủ** — dùng `ConnectionStrings:DefaultConnection` và `GeminiConfig:ApiKey` của API MapAI. Áp dụng [migration tạo bảng lịch trình](../MapAI_BE-main/supabase/migrations/202612010001_trip_plans.sql) vào cơ sở dữ liệu Supabase đang chứa bảng `Users`. API đồng bộ qua phiên đăng nhập MapAI. Đặt `VITE_API_BASE_URL` thành địa chỉ API mà trình duyệt hoặc điện thoại truy cập được. Có thể cấu hình máy chủ Overpass bằng `TripPlanner:OverpassUrl`.
+- **Ngoại tuyến** — chờ trạng thái **Đã lưu lịch trình và mạng đường** trước khi ngắt mạng. Bản PWA cần mở khi có mạng để service worker lưu tài nguyên. Lịch trình và mạng đường đi bộ trong vùng trung tâm Đà Nẵng nằm trong IndexedDB. Chặng đầu từ vị trí hiện tại cần quyền định vị và vị trí nằm gần mạng đường đã tải.
+- **Định vị trên Capacitor** — khai báo `ACCESS_COARSE_LOCATION` và `ACCESS_FINE_LOCATION` trong `AndroidManifest.xml` cho bản Android, hoặc `NSLocationWhenInUseUsageDescription` trong `Info.plist` cho bản iOS nếu dùng vị trí hiện tại.
+- **Đồng bộ** — ứng dụng tự gửi và nhận thay đổi khi mở lại hoặc có kết nối. Thiết bị mới tải lịch trình và mạng đường khi có Internet. Nếu hai thiết bị cùng sửa một lịch trình, bản chỉnh sửa ngoại tuyến có thể xuất hiện dưới dạng một lịch trình riêng.
+
 ---
 *© 2026 MapAI Team - Khám phá Đà Nẵng theo cách của bạn.*

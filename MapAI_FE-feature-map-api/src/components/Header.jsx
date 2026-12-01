@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../hooks/useAuth';
 import { OFFLINE_TOOLKIT_PATH } from '../features/offline-toolkit/config'
+import { TRIP_PLANNER_PATH } from '../features/trip-planner/config'
 
 import { 
   Map, 
@@ -9,7 +10,8 @@ import {
   LogIn, 
   Search, 
   Bell, 
-  Compass, 
+  Compass,
+  CalendarDays,
   Zap, 
   MapIcon, 
   ChevronDown,
@@ -68,11 +70,12 @@ const Header = () => {
         </div>
 
         {/* Desktop Nav */}
-        <nav className="hidden lg:flex items-center gap-6">
+        <nav className="hidden lg:flex items-center gap-4 xl:gap-6">
           {[
             { name: 'Khám phá', icon: Compass, path: '/explore' },
             { name: 'Tính năng', icon: Zap, path: '/#features' },
             { name: 'Bản đồ', icon: MapIcon, path: '/map' },
+            { name: 'Lịch trình', icon: CalendarDays, path: TRIP_PLANNER_PATH },
           ].map((item) => (
             <button 
               key={item.name}

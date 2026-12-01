@@ -9,7 +9,8 @@ namespace MapAI.Infrastructure.Interfaces
             object responseSchema, 
             string userMessage, 
             List<ChatMessage>? chatHistory = null, 
-            double temperature = 0.3
+            double temperature = 0.3,
+            CancellationToken cancellationToken = default
         );
     }
 }

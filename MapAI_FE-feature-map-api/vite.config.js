@@ -25,7 +25,7 @@ export default defineConfig({
       cleanupOutdatedCaches: true,
       globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
       maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-      navigateFallbackAllowlist: [/^\/(?:offline-toolkit\/?)?(?:\?.*)?$/i],
+      navigateFallbackAllowlist: [/^\/(?:(?:offline-toolkit|trip-planner)\/?)?(?:\?.*)?$/i],
     },
   })],
 })

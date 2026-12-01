@@ -24,9 +24,13 @@ export const authApi = {
     return { ...data, userId, decoded };
   },
 
-  getMe: async () => {
-    const response = await request('/auth/me');
-    if (!response.ok) throw new Error('Không thể lấy thông tin người dùng');
+  getMe: async (options) => {
+    const response = await request('/auth/me', options);
+    if (!response.ok) {
+      const error = new Error('Không thể lấy thông tin người dùng');
+      error.status = response.status;
+      throw error;
+    }
     return await response.json();
   },
 

@@ -16,6 +16,7 @@ export const AuthProvider = ({ children }) => {
     if (openingToolkit || initialized.current) return;
 
     const initAuth = async () => {
+      if (initialized.current || (!navigator.onLine && localStorage.getItem("accessToken"))) return;
       initialized.current = true;
       const accessToken = localStorage.getItem("accessToken");
       if (accessToken) {
@@ -23,27 +24,36 @@ export const AuthProvider = ({ children }) => {
           const decoded = decodeToken(accessToken);
           if (decoded) {
             // Lấy thông tin cơ bản từ /auth/me khi khởi tạo
-            const userData = await authApi.getMe();
-            console.log("BE User Data (initAuth):", userData);
-            setUser(userData);
+            const userData = await authApi.getMe({
+              keepSessionOnFailure: true,
+              signal: AbortSignal.timeout?.(15000),
+            });
+            const current = localStorage.getItem("accessToken");
+            if (current && decodeToken(current)?.id === userData.id) setUser(userData);
           } else {
             clearTokens();
           }
         } catch (e) {
           console.error("Khởi tạo auth thất bại:", e);
-          clearTokens();
+          if ((e.status === 401 || e.status === 403) && localStorage.getItem("accessToken") === accessToken) {
+            clearTokens();
+          } else {
+            initialized.current = false;
+          }
         }
       }
       setIsLoading(false);
     };
 
-    // Defer session bootstrap while an offline user opens the cached home page.
-    if (!navigator.onLine && localStorage.getItem("accessToken")) {
-      window.addEventListener("online", initAuth, { once: true });
-      return () => window.removeEventListener("online", initAuth);
-    }
-
     void initAuth();
+    window.addEventListener("online", initAuth);
+    window.addEventListener("focus", initAuth);
+    const retry = window.setInterval(initAuth, 30_000);
+    return () => {
+      window.removeEventListener("online", initAuth);
+      window.removeEventListener("focus", initAuth);
+      window.clearInterval(retry);
+    };
   }, [openingToolkit]);
 
   const login = useCallback(async (email, password) => {

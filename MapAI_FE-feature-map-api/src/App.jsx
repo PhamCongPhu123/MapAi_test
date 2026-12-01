@@ -13,6 +13,7 @@ import MapPage from './pages/MapPage'
 import Profile from './pages/Profile'
 import ProtectedRoute from './components/ProtectedRoute'
 import { OFFLINE_TOOLKIT_PATH } from './features/offline-toolkit/config'
+import { TRIP_PLANNER_PATH } from './features/trip-planner/config'
 import { useAuth } from './hooks/useAuth'
 
 // Admin Pages
@@ -24,6 +25,8 @@ import LocationManagement from './pages/Admin/LocationManagement'
 import './App.css'
 
 const OfflineToolkit = lazy(() => import('./pages/OfflineToolkit'))
+const TripPlanner = lazy(() => import('./pages/TripPlanner'))
+const TripSync = lazy(() => import('./features/trip-planner/TripSync'))
 
 function App() {
   const { user } = useAuth();
@@ -34,8 +37,14 @@ function App() {
     return "/";
   };
 
-  return (
+  return <>
     <Routes>
+      <Route path={TRIP_PLANNER_PATH} element={
+        <Suspense fallback={<p className="p-6" role="status">Đang mở lịch trình…</p>}>
+          <TripPlanner />
+        </Suspense>
+      } />
+
       <Route path={OFFLINE_TOOLKIT_PATH} element={
         <Suspense fallback={<p className="p-6" role="status">Đang mở sổ tay…</p>}>
           <OfflineToolkit />
@@ -84,7 +93,10 @@ function App() {
       {/* Catch all - 404 or redirect */}
       <Route path="*" element={<Navigate to={getHomeRedirect()} replace />} />
     </Routes>
-  )
+    {user?.id && (
+      <Suspense fallback={null}><TripSync ownerId={user.id} /></Suspense>
+    )}
+  </>
 }
 
 export default App
