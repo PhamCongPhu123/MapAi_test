@@ -14,6 +14,7 @@ import Profile from './pages/Profile'
 import ProtectedRoute from './components/ProtectedRoute'
 import { OFFLINE_TOOLKIT_PATH } from './features/offline-toolkit/config'
 import { TRIP_PLANNER_PATH } from './features/trip-planner/config'
+import { VISUAL_TRANSLATOR_PATH } from './features/visual-translator/config'
 import { useAuth } from './hooks/useAuth'
 
 // Admin Pages
@@ -27,6 +28,7 @@ import './App.css'
 const OfflineToolkit = lazy(() => import('./pages/OfflineToolkit'))
 const TripPlanner = lazy(() => import('./pages/TripPlanner'))
 const TripSync = lazy(() => import('./features/trip-planner/TripSync'))
+const VisualTranslator = lazy(() => import('./pages/VisualTranslator'))
 
 function App() {
   const { user } = useAuth();
@@ -39,6 +41,12 @@ function App() {
 
   return <>
     <Routes>
+      <Route path={VISUAL_TRANSLATOR_PATH} element={
+        <Suspense fallback={<p className="p-6" role="status">Đang mở quét dịch…</p>}>
+          <VisualTranslator />
+        </Suspense>
+      } />
+
       <Route path={TRIP_PLANNER_PATH} element={
         <Suspense fallback={<p className="p-6" role="status">Đang mở lịch trình…</p>}>
           <TripPlanner />

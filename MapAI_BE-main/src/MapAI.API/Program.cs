@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MapAI.Application.Interfaces;
 using MapAI.Application.Services;
+using MapAI.API.Controllers;
 using MapAI.Common.Helpers;
 using MapAI.Common.Configs;
 using MapAI.Domain.Enums;
@@ -13,6 +14,7 @@ using MapAI.Infrastructure.Repositories;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -64,9 +66,18 @@ builder.Services.AddScoped<ILocationService, LocationService>();
 builder.Services.AddScoped<IMapService, MapService>();
 builder.Services.AddScoped<IFoursquareService, FoursquareService>();
 builder.Services.AddScoped<IAiService, AiService>();
+builder.Services.AddScoped<VisualTranslationService>();
 builder.Services.AddSingleton<OsmTripMapRepository>();
 builder.Services.AddScoped<TripPlannerService>();
 builder.Services.AddScoped<TripSyncRepository>();
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(VisualTranslatorController.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+});
 
 // Authentication & JWT
 var jwtSecret = builder.Configuration["Jwt:Secret"] ?? "default_secret_key_change_me_in_production";
@@ -163,6 +174,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

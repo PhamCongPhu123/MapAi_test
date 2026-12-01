@@ -10,7 +10,8 @@ namespace MapAI.Infrastructure.Interfaces
             string userMessage, 
             List<ChatMessage>? chatHistory = null, 
             double temperature = 0.3,
-            CancellationToken cancellationToken = default
+            CancellationToken cancellationToken = default,
+            GeminiImage? image = null
         );
     }
 }

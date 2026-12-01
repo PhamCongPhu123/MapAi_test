@@ -10,16 +10,19 @@ namespace MapAI.Infrastructure.Repositories
     public class GeminiRepository : IAiRepository
     {
         private readonly HttpClient _httpClient;
-        private readonly string _apiKey;
+        private readonly string? _apiKey;
         private readonly ILogger<GeminiRepository> _logger;
         private readonly string _modelId;
+        private readonly string _visionModelId;
 
         public GeminiRepository(HttpClient httpClient, IConfiguration config, ILogger<GeminiRepository> logger)
         {
             _httpClient = httpClient;
             _httpClient.Timeout = TimeSpan.FromSeconds(120);
-            _apiKey = config["GeminiConfig:ApiKey"]?.Trim() ?? throw new ArgumentNullException("GeminiConfig:ApiKey missing");
+            _apiKey = config["GeminiConfig:ApiKey"]?.Trim();
             _modelId = config["GeminiConfig:Model"]?.Trim() ?? "gemini-2.5-flash"; 
+            _visionModelId = config["GeminiConfig:VisionModel"]?.Trim() is { Length: > 0 } visionModel
+                ? visionModel : _modelId;
             _logger = logger;
         }
 
@@ -29,8 +32,10 @@ namespace MapAI.Infrastructure.Repositories
             string userMessage, 
             List<ChatMessage>? chatHistory = null, 
             double temperature = 0.3,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            GeminiImage? image = null)
         {
+            if (string.IsNullOrWhiteSpace(_apiKey)) throw new InvalidOperationException("Gemini API key is missing.");
             var contents = new List<object>();
 
             // Thêm lịch sử nếu có
@@ -46,11 +51,15 @@ namespace MapAI.Infrastructure.Repositories
                 }
             }
 
-            // Thêm tin nhắn hiện tại
+            var parts = new List<object> { new { text = userMessage } };
+            if (image is not null)
+            {
+                parts.Add(new { inline_data = new { mime_type = image.MimeType, data = image.Base64 } });
+            }
             contents.Add(new
             {
                 role = "user",
-                parts = new[] { new { text = userMessage } }
+                parts
             });
 
             var payload = new
@@ -68,7 +77,8 @@ namespace MapAI.Infrastructure.Repositories
                 }
             };
 
-            var requestUri = new Uri($"https://generativelanguage.googleapis.com/v1beta/models/{_modelId}:generateContent?key={_apiKey}");
+            var model = image is null ? _modelId : _visionModelId;
+            var requestUri = new Uri($"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(model)}:generateContent");
             
             return await CallGeminiApiWithRetryAsync(payload, requestUri, cancellationToken);
         }
@@ -93,8 +103,10 @@ namespace MapAI.Infrastructure.Repositories
                         await Task.Delay(delayMs, cancellationToken);
                         delayMs *= 2;
                     }
-                    using var content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
-                    using var response = await _httpClient.PostAsync(requestUri, content, cancellationToken);
+                    using var request = new HttpRequestMessage(HttpMethod.Post, requestUri);
+                    request.Headers.Add("x-goog-api-key", _apiKey);
+                    request.Content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
+                    using var response = await _httpClient.SendAsync(request, cancellationToken);
 
                     if (response.IsSuccessStatusCode)
                     {
@@ -102,14 +114,14 @@ namespace MapAI.Infrastructure.Repositories
                         return ExtractTextFromResponse(responseString);
                     }
 
-                    var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
-                    _logger.LogError("Gemini API Error. Status: {Status}, Body: {Body}", (int)response.StatusCode, errorBody);
+                    _logger.LogError("Gemini API error. HTTP status: {Status}", (int)response.StatusCode);
 
                     if ((int)response.StatusCode == 429 || (int)response.StatusCode >= 500) continue;
 
-                    throw new Exception($"Gemini API error: {response.StatusCode} - {errorBody}");
+                    throw new HttpRequestException("Gemini API returned an error.", null, response.StatusCode);
                 }
-                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+                catch (Exception ex) when (!cancellationToken.IsCancellationRequested &&
+                    (ex is HttpRequestException { StatusCode: null } or TaskCanceledException))
                 {
                     _logger.LogError(ex, "Error calling Gemini API");
                     if (i == maxRetries) throw;
@@ -121,11 +133,19 @@ namespace MapAI.Infrastructure.Repositories
         private string ExtractTextFromResponse(string jsonResponse)
         {
             using var doc = JsonDocument.Parse(jsonResponse);
-            if (doc.RootElement.TryGetProperty("candidates", out var candidates) && candidates.GetArrayLength() > 0)
+            if (doc.RootElement.TryGetProperty("candidates", out var candidates) && candidates.GetArrayLength() > 0 &&
+                candidates[0].TryGetProperty("content", out var content) && content.TryGetProperty("parts", out var parts))
             {
-                return candidates[0].GetProperty("content").GetProperty("parts")[0].GetProperty("text").GetString() ?? string.Empty;
+                var text = new StringBuilder();
+                foreach (var part in parts.EnumerateArray())
+                {
+                    if (part.TryGetProperty("thought", out var thought) && thought.ValueKind == JsonValueKind.True) continue;
+                    if (part.TryGetProperty("text", out var value) && value.ValueKind == JsonValueKind.String)
+                        text.Append(value.GetString());
+                }
+                if (text.Length > 0) return text.ToString();
             }
-            throw new Exception("Invalid response format from Gemini API");
+            throw new InvalidDataException("Gemini did not return a text response.");
         }
     }
 }

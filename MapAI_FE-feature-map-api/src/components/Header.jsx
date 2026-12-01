@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../hooks/useAuth';
 import { OFFLINE_TOOLKIT_PATH } from '../features/offline-toolkit/config'
 import { TRIP_PLANNER_PATH } from '../features/trip-planner/config'
+import { VISUAL_TRANSLATOR_PATH } from '../features/visual-translator/config'
 
 import { 
   Map, 
@@ -12,6 +13,7 @@ import {
   Bell, 
   Compass,
   CalendarDays,
+  ScanText,
   Zap, 
   MapIcon, 
   ChevronDown,
@@ -108,6 +110,15 @@ const Header = () => {
 
       {/* Right: Actions */}
       <div className="flex items-center gap-2 sm:gap-3 md:gap-5">
+        <Link
+          to={VISUAL_TRANSLATOR_PATH}
+          aria-label="Quét dịch thực đơn và biển báo"
+          title="Quét dịch"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-indigo-300/40 bg-indigo-500/15 px-2.5 text-[12px] font-bold text-indigo-100 transition-colors hover:bg-indigo-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-200"
+        >
+          <ScanText size={18} aria-hidden="true" />
+          <span className="hidden xl:inline">Quét dịch</span>
+        </Link>
         <Link
           to={OFFLINE_TOOLKIT_PATH}
           aria-label="Mở sổ tay khẩn cấp"

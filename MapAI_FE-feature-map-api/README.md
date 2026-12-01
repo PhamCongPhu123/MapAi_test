@@ -84,5 +84,13 @@ Mở **Lịch trình** hoặc truy cập `/trip-planner`. Sau khi đăng nhập 
 - **Định vị trên Capacitor** — khai báo `ACCESS_COARSE_LOCATION` và `ACCESS_FINE_LOCATION` trong `AndroidManifest.xml` cho bản Android, hoặc `NSLocationWhenInUseUsageDescription` trong `Info.plist` cho bản iOS nếu dùng vị trí hiện tại.
 - **Đồng bộ** — ứng dụng tự gửi và nhận thay đổi khi mở lại hoặc có kết nối. Thiết bị mới tải lịch trình và mạng đường khi có Internet. Nếu hai thiết bị cùng sửa một lịch trình, bản chỉnh sửa ngoại tuyến có thể xuất hiện dưới dạng một lịch trình riêng.
 
+### Quét dịch thực đơn và biển báo
+
+Mở biểu tượng **Quét dịch** trên thanh điều hướng hoặc truy cập `/visual-translator`. Chọn **Thực đơn** hoặc **Biển báo**, chụp hay chọn ảnh, rồi bấm **Dịch ảnh**. Thẻ kết quả có nội dung Việt–Anh, ghi chú món ăn hoặc biển báo và nút phát âm. Giá có đơn vị VND rõ ràng hoặc ký hiệu `k` được quy đổi tham khảo theo tỷ giá USD đã lưu từ sổ tay du khách.
+
+- **Máy chủ** — endpoint `POST /api/v1/visual-translator/scan` nhận ảnh JPEG base64 tối đa 3 MB. Đặt `GeminiConfig:ApiKey` ở backend và dùng `VITE_API_BASE_URL` trỏ tới API. Có thể chọn mô hình hỗ trợ ảnh riêng bằng `GeminiConfig:VisionModel`. Mặc định dịch ảnh dùng mô hình Gemini được cấu hình cho MapAI.
+- **Web/PWA** — webcam cần HTTPS hoặc localhost và quyền camera. Có thể chọn ảnh từ tệp trên thiết bị. PWA cần mở khi có mạng để lưu tài nguyên ứng dụng. IndexedDB giữ bản dịch và ảnh thu nhỏ của 20 lượt gần nhất. Mở **Lịch sử đã quét** để xem lại khi ngoại tuyến. Phát âm ngoại tuyến cần giọng đọc tương ứng đã cài trên thiết bị.
+- **Capacitor** — build rồi chạy `npx cap sync` để cập nhật Camera và Text-to-Speech trong dự án Android/iOS. Trên iOS, khai báo mục đích `NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription` và `NSPhotoLibraryAddUsageDescription` trong `Info.plist` theo yêu cầu của plugin Camera. Khi dùng camera hệ thống, điều khiển đèn nằm trong giao diện camera của thiết bị.
+
 ---
 *© 2026 MapAI Team - Khám phá Đà Nẵng theo cách của bạn.*
