@@ -1,6 +1,7 @@
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../hooks/useAuth';
+import { OFFLINE_TOOLKIT_PATH } from '../features/offline-toolkit/config'
 
 import { 
   Map, 
@@ -14,7 +15,8 @@ import {
   ChevronDown,
   LogOut,
   User,
-  ShieldCheck
+  ShieldCheck,
+  ShieldPlus
 } from 'lucide-react'
 import { useState } from 'react'
 
@@ -102,7 +104,15 @@ const Header = () => {
       </div>
 
       {/* Right: Actions */}
-      <div className="flex items-center gap-3 md:gap-5">
+      <div className="flex items-center gap-2 sm:gap-3 md:gap-5">
+        <Link
+          to={OFFLINE_TOOLKIT_PATH}
+          aria-label="Mở sổ tay khẩn cấp"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-red-400/45 bg-red-500/15 px-2.5 text-[12px] font-bold text-red-100 transition-colors hover:bg-red-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-200"
+        >
+          <ShieldPlus size={17} aria-hidden="true" />
+          <span className="hidden min-[360px]:inline">SOS</span>
+        </Link>
         <div className="hidden md:flex items-center gap-2 border-r border-white/5 pr-5">
           <button className="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center text-slate-400 hover:text-white transition-all">
             <Search size={16} />
@@ -113,7 +123,7 @@ const Header = () => {
           </button>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           {!user ? (
             <>
               <button 
@@ -126,7 +136,7 @@ const Header = () => {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => navigate("/register")}
-                className="px-5 py-2 bg-white text-slate-950 text-[12px] font-black rounded-xl hover:bg-blue-600 hover:text-white transition-all shadow-xl shadow-white/5"
+                className="whitespace-nowrap px-3 sm:px-5 py-2 bg-white text-slate-950 text-[12px] font-black rounded-xl hover:bg-blue-600 hover:text-white transition-all shadow-xl shadow-white/5"
               >
                 Bắt đầu
               </motion.button>

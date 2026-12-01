@@ -1,4 +1,6 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
+import { GoogleOAuthProvider } from '@react-oauth/google'
 import MainLayout from './components/MainLayout'
 import Home from './pages/Home'
 import Login from './pages/Login'
@@ -10,6 +12,7 @@ import Explore from './pages/Explore'
 import MapPage from './pages/MapPage'
 import Profile from './pages/Profile'
 import ProtectedRoute from './components/ProtectedRoute'
+import { OFFLINE_TOOLKIT_PATH } from './features/offline-toolkit/config'
 import { useAuth } from './hooks/useAuth'
 
 // Admin Pages
@@ -19,6 +22,8 @@ import UserManagement from './pages/Admin/UserManagement'
 import LocationManagement from './pages/Admin/LocationManagement'
 
 import './App.css'
+
+const OfflineToolkit = lazy(() => import('./pages/OfflineToolkit'))
 
 function App() {
   const { user } = useAuth();
@@ -31,12 +36,22 @@ function App() {
 
   return (
     <Routes>
+      <Route path={OFFLINE_TOOLKIT_PATH} element={
+        <Suspense fallback={<p className="p-6" role="status">Đang mở sổ tay…</p>}>
+          <OfflineToolkit />
+        </Suspense>
+      } />
+
       {/* Các trang có Header và Footer */}
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
         
         {/* Auth routes - redirect to home if already logged in */}
-        <Route path="/login" element={user ? <Navigate to={getHomeRedirect()} replace /> : <Login />} />
+        <Route path="/login" element={user ? <Navigate to={getHomeRedirect()} replace /> : (
+          <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ''}>
+            <Login />
+          </GoogleOAuthProvider>
+        )} />
         <Route path="/register" element={user ? <Navigate to={getHomeRedirect()} replace /> : <Register />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/forgot-password" element={user ? <Navigate to={getHomeRedirect()} replace /> : <ForgotPassword />} />

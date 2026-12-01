@@ -1,4 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useMatch } from "react-router-dom";
+import { OFFLINE_TOOLKIT_PATH } from "../features/offline-toolkit/config";
 import { authApi } from "../services/authService";
 import { userApi } from "../services/userService";
 import { clearTokens, decodeToken } from "../services/api";
@@ -7,9 +9,14 @@ import { AuthContext } from "./authContext";
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const openingToolkit = Boolean(useMatch(OFFLINE_TOOLKIT_PATH));
+  const initialized = useRef(false);
 
   useEffect(() => {
+    if (openingToolkit || initialized.current) return;
+
     const initAuth = async () => {
+      initialized.current = true;
       const accessToken = localStorage.getItem("accessToken");
       if (accessToken) {
         try {
@@ -30,8 +37,14 @@ export const AuthProvider = ({ children }) => {
       setIsLoading(false);
     };
 
-    initAuth();
-  }, []);
+    // Defer session bootstrap while an offline user opens the cached home page.
+    if (!navigator.onLine && localStorage.getItem("accessToken")) {
+      window.addEventListener("online", initAuth, { once: true });
+      return () => window.removeEventListener("online", initAuth);
+    }
+
+    void initAuth();
+  }, [openingToolkit]);
 
   const login = useCallback(async (email, password) => {
     await authApi.login({ email, password });

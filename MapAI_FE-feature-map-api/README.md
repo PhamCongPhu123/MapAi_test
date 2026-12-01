@@ -67,5 +67,13 @@ aaaa
    npm run build
    ```
 
+### Sổ tay khẩn cấp và tiện ích du khách
+
+Mở nút **SOS** trên thanh điều hướng hoặc truy cập `/offline-toolkit`. Địa chỉ lưu trú, số tiền hay dùng và tỷ giá được lưu bằng Dexie trong IndexedDB. Tỷ giá tham khảo lấy từ [Currency API](https://github.com/fawazahmed0/exchange-api), có dữ liệu đi kèm bản build và được kiểm tra lại sau mỗi 6 giờ khi sổ tay mở và có Internet. Số hỗ trợ du khách lấy từ [Cổng thông tin du lịch Đà Nẵng](https://danangfantasticity.com/lien-he/).
+
+- **Web/PWA** — chạy `npm run build` rồi `npm run preview`. Mở ứng dụng khi còn kết nối để service worker lưu tài nguyên, sau đó ngắt mạng và tải lại `/offline-toolkit`. Service worker hoạt động trên HTTPS và localhost.
+- **Capacitor** — cấu hình lấy tệp từ `dist`. Sau khi build, dùng `npx cap add android` hoặc `npx cap add ios` cho lần thiết lập đầu tiên, sau đó dùng `npx cap sync` để cập nhật gói ứng dụng. Android cần Android Studio và SDK tương ứng. iOS cần macOS và Xcode.
+- **Gọi điện** — liên kết `tel:` mở ứng dụng điện thoại mặc định. Cuộc gọi dùng dịch vụ thoại của thiết bị.
+
 ---
 *© 2026 MapAI Team - Khám phá Đà Nẵng theo cách của bạn.*
