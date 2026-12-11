@@ -1,6 +1,6 @@
 import { useI18n } from '../../i18n/useI18n'
 import { Check, CloudDownload, Crosshair, MapPin, Stamp } from 'lucide-react'
-import { TRAVEL_PASSPORT_PATH } from './config'
+import { MAX_FIX_ACCURACY, TRAVEL_PASSPORT_PATH } from './config'
 import { distanceMessage } from './rules'
 import { Link } from 'react-router-dom'
 
@@ -53,23 +53,25 @@ export default function PassportCheckIn({
           <p className="passport-muted">{authLoading && online ? t("Đang kiểm tra tài khoản…") :
             t("Đăng nhập một lần khi có mạng để lưu con dấu vào hộ chiếu.")}</p>
         )}
-        {error && <p className="passport-error" role="alert">{error}</p>}
-        {catalogError && <p className="passport-error" role="alert">{catalogError}</p>}
+        {fix && !places.length && <p className="passport-success" role="status">{t("Đã xác định vị trí của bạn.")}</p>}
+        {fix && fix.accuracy > MAX_FIX_ACCURACY && (
+          <p className="passport-muted">{t("Đã lấy vị trí gần đúng. Bật vị trí chính xác để đóng dấu.")}</p>
+        )}
+        {error && <p className="passport-error" role="alert">{t(error)}</p>}
+        {catalogError && <p className="passport-error" role="alert">{t(catalogError)}</p>}
       </div>
       <div className="passport-checkin-actions">
         {places.length ? (
-          <>
-            {ownerId ? <CheckInButton busy={busy} disabled={!nearby} onClick={onCheckIn} /> :
-              <Link to="/login" state={{ from: { pathname: TRAVEL_PASSPORT_PATH } }}
-                className="passport-button feature-primary" aria-disabled={!online}
-                onClick={(event) => { if (!online) event.preventDefault() }}>{t("Đăng nhập")}</Link>}
-            <GpsButton busy={busy} fix={fix} onClick={onLocate} />
-          </>
+          ownerId ? <CheckInButton busy={busy} disabled={!nearby} onClick={onCheckIn} /> :
+            <Link to="/login" state={{ from: { pathname: TRAVEL_PASSPORT_PATH } }}
+              className="passport-button feature-primary" aria-disabled={!online}
+              onClick={(event) => { if (!online) event.preventDefault() }}>{t("Đăng nhập")}</Link>
         ) : online && (
           <button type="button" className="passport-button feature-primary" disabled={catalogBusy} onClick={onDownload}>
             <CloudDownload size={18} aria-hidden="true" /> {catalogBusy ? t("Đang tải danh mục…") : t("Tải danh mục")}
           </button>
         )}
+        <GpsButton busy={busy} fix={fix} onClick={onLocate} />
       </div>
     </section>
   )

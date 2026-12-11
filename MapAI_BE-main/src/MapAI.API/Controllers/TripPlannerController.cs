@@ -1,4 +1,5 @@
 using MapAI.Application.Services;
+using MapAI.Domain.Exceptions;
 using MapAI.Domain.Models.Trips;
 using MapAI.Domain.Ports;
 using Microsoft.AspNetCore.Authorization;
@@ -22,6 +23,11 @@ public sealed class TripPlannerController(
         try
         {
             return Ok(await planner.GenerateAsync(preferences, ct));
+        }
+        catch (AiProviderException error)
+        {
+            logger.LogWarning("Trip generation could not complete with Gemini: {Code}", error.Code);
+            return StatusCode(error.StatusCode, new { code = error.Code, message = error.Message });
         }
         catch (InvalidDataException error)
         {

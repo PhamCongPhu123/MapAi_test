@@ -1,9 +1,13 @@
 import { useI18n } from '../../i18n/useI18n'
 import { BedDouble, MapPin, Pencil, Plus, Save, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { Link } from 'react-router-dom'
 import DriverShowCard from './DriverShowCard'
+import { stayCoordinatesLabel, stayMapPath } from './stayLocation'
 import { CURRENT_STAY_ID, toolkitDb } from './storage'
+
+const StayMapPicker = lazy(() => import('./StayMapPicker'))
 
 export default function StayCard() {
   const { t } = useI18n()
@@ -16,26 +20,40 @@ export default function StayCard() {
   })
   const stay = stored?.stay
   const [draft, setDraft] = useState(null)
+  const [picking, setPicking] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const draftPin = stayCoordinatesLabel(draft?.coordinates)
+  const savedPin = stayCoordinatesLabel(stay?.coordinates)
+  const mapPath = stayMapPath(stay?.coordinates)
 
   function editStay() {
     setError('')
-    setDraft({ name: stay?.name ?? '', address: stay?.address ?? '' })
+    setDraft({ name: stay?.name ?? '', address: stay?.address ?? '', coordinates: stay?.coordinates ?? null })
+  }
+
+  function choosePin(coordinates) {
+    setDraft(current => ({ ...current, coordinates }))
+    setError('')
+    setPicking(false)
   }
 
   async function saveStay(event) {
     event.preventDefault()
+    if (saving) return
     const address = draft.address.trim()
-    if (!address) {
-      setError("Bạn cần nhập địa chỉ lưu trú.")
+    if (!address && !draftPin) {
+      setError("Bạn cần nhập địa chỉ hoặc chọn một vị trí trên bản đồ.")
       return
     }
 
     setSaving(true)
     setError('')
     try {
-      await toolkitDb.stays.put({ id: CURRENT_STAY_ID, name: draft.name.trim(), address })
+      await toolkitDb.stays.put({
+        id: CURRENT_STAY_ID, name: draft.name.trim(), address,
+        ...(draftPin ? { coordinates: draft.coordinates } : {}),
+      })
       setDraft(null)
     } catch {
       setError("Không lưu được địa chỉ trên thiết bị. Hãy thử lại.")
@@ -82,14 +100,25 @@ export default function StayCard() {
               autoComplete="organization"
             />
           </div>
+          <div className="toolkit-buttons" role="group" aria-label={t("Cách nhập địa chỉ lưu trú")}>
+            <button type="button" className="toolkit-button feature-chip" disabled={saving}
+              aria-pressed={!draftPin} onClick={() => { setDraft({ ...draft, coordinates: null }); setError('') }}>
+              <Pencil size={16} aria-hidden="true" /> {t("Nhập bằng tay")}
+            </button>
+            <button type="button" className="toolkit-button feature-chip" aria-pressed={Boolean(draftPin)} disabled={saving || picking}
+              onClick={() => setPicking(true)}>
+              <MapPin size={16} aria-hidden="true" /> {t("Chọn trên bản đồ")}
+            </button>
+          </div>
+          {draftPin && <p className="toolkit-muted">{t("Tọa độ đã chọn")} · {draftPin}</p>}
           <div className="toolkit-form-field">
-            <label htmlFor="toolkit-stay-address">{t("Địa chỉ")}</label>
+            <label htmlFor="toolkit-stay-address">{t("Địa chỉ")} {draftPin && <span className="toolkit-muted">{t("(không bắt buộc)")}</span>}</label>
             <textarea
               id="toolkit-stay-address"
               value={draft.address}
               maxLength={500}
               rows={3}
-              required
+              required={!draftPin}
               placeholder={t("Số nhà, đường, phường và thành phố")}
               onChange={(event) => setDraft({ ...draft, address: event.target.value })}
               autoComplete="street-address"
@@ -122,11 +151,15 @@ export default function StayCard() {
             <MapPin size={20} aria-hidden="true" />
             <div>
               {stay.name && <strong>{stay.name}</strong>}
-              <p>{stay.address}</p>
+              {stay.address && <p>{stay.address}</p>}
+              {savedPin && <p>{t("Tọa độ đã chọn")} · {savedPin}</p>}
             </div>
           </div>
           <div className="toolkit-buttons">
             <DriverShowCard stay={stay} />
+            {mapPath && <Link to={mapPath} className="toolkit-button feature-secondary">
+              <MapPin size={16} aria-hidden="true" /> {t("Mở trên bản đồ")}
+            </Link>}
             <button className="toolkit-button feature-secondary" type="button" onClick={editStay}>
               <Pencil size={16} aria-hidden="true" /> {t("Chỉnh sửa")} </button>
           </div>
@@ -143,6 +176,11 @@ export default function StayCard() {
           <button className="toolkit-button feature-primary" type="button" onClick={editStay} disabled={!stored}>
             <Plus size={19} aria-hidden="true" /> {t("Thêm địa chỉ")} </button>
         </div>
+      )}
+      {draft && picking && (
+        <Suspense fallback={<p className="toolkit-muted" role="status">{t("Đang tải bản đồ…")}</p>}>
+          <StayMapPicker initial={draft.coordinates} onChoose={choosePin} onClose={() => setPicking(false)} />
+        </Suspense>
       )}
     </section>
   )

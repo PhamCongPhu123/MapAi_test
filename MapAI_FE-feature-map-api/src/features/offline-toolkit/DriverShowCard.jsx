@@ -1,6 +1,7 @@
 import { useI18n } from '../../i18n/useI18n'
 import { Maximize2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { stayCoordinatesLabel } from './stayLocation'
 
 export default function DriverShowCard({ stay }) {
   const { t } = useI18n()
@@ -8,6 +9,7 @@ export default function DriverShowCard({ stay }) {
   const triggerRef = useRef(null)
   const closeRef = useRef(null)
   const [showing, setShowing] = useState(false)
+  const pin = stayCoordinatesLabel(stay.coordinates)
 
   const show = () => {
     const dialog = dialogRef.current
@@ -99,7 +101,8 @@ export default function DriverShowCard({ stay }) {
             <p lang="en">Please take me to</p>
             <h2 id="toolkit-driver-title" lang="vi">Vui lòng đưa tôi đến</h2>
             {stay.name && <strong>{stay.name}</strong>}
-            <p className="toolkit-driver-place">{stay.address}</p>
+            <p className="toolkit-driver-place">{stay.address || pin}</p>
+            {stay.address && pin && <p className="toolkit-muted">{pin}</p>}
           </div>
         </div>
       </dialog>

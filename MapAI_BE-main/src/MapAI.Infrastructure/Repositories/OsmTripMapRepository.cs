@@ -1,14 +1,16 @@
 using System.Globalization;
+using System.IO.Compression;
 using System.Text.Json;
 using MapAI.Domain.Models.Trips;
 using MapAI.Domain.Ports;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace MapAI.Infrastructure.Repositories;
 
 public sealed class OsmTripMapRepository(
-    IHttpClientFactory clients, IMemoryCache cache, IConfiguration configuration) : ITripMapRepository
+    IHttpClientFactory clients, IMemoryCache cache, IConfiguration configuration, ILogger<OsmTripMapRepository> logger) : ITripMapRepository
 {
     private readonly SemaphoreSlim _loadLock = new(1);
     private const string CacheKey = "trip-planner:danang:v1";
@@ -25,22 +27,21 @@ public sealed class OsmTripMapRepository(
             if (cache.TryGetValue<TripMapData>(CacheKey, out cached) && cached is not null)
                 return cached;
 
-            using var client = clients.CreateClient();
-            client.Timeout = TimeSpan.FromSeconds(75);
-            client.MaxResponseContentBufferSize = 24 * 1024 * 1024;
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("MapAI-TripPlanner/1.0");
-            var endpoint = configuration["TripPlanner:OverpassUrl"] ?? "https://overpass-api.de/api/interpreter";
-            using var body = new FormUrlEncodedContent(new Dictionary<string, string> { ["data"] = Query() });
-            using var response = await client.PostAsync(endpoint, body, cancellationToken);
-            response.EnsureSuccessStatusCode();
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            var data = await JsonSerializer.DeserializeAsync<OsmExtract>(stream, JsonOptions, cancellationToken);
-            if (data?.Elements is null || !string.IsNullOrWhiteSpace(data.Remark))
-                throw new InvalidDataException("OpenStreetMap returned an incomplete extract.");
-
-            var map = BuildMap(data.Elements);
-            cache.Set(CacheKey, map, TimeSpan.FromHours(12));
-            return map;
+            try
+            {
+                var map = await LoadLiveMapAsync(cancellationToken);
+                cache.Set(CacheKey, map, TimeSpan.FromHours(12));
+                return map;
+            }
+            catch (Exception error) when (!cancellationToken.IsCancellationRequested &&
+                error is HttpRequestException or OperationCanceledException or JsonException or InvalidDataException)
+            {
+                logger.LogWarning("Overpass was unavailable ({ErrorType}); loading the bundled Da Nang walking map.",
+                    error.GetType().Name);
+                var map = await LoadBundledMapAsync(cancellationToken);
+                cache.Set(CacheKey, map, TimeSpan.FromMinutes(15));
+                return map;
+            }
         }
         finally
         {
@@ -48,11 +49,38 @@ public sealed class OsmTripMapRepository(
         }
     }
 
+    private async Task<TripMapData> LoadLiveMapAsync(CancellationToken cancellationToken)
+    {
+        using var client = clients.CreateClient();
+        client.Timeout = TimeSpan.FromSeconds(12);
+        client.MaxResponseContentBufferSize = 24 * 1024 * 1024;
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("MapAI-TripPlanner/1.0");
+        var endpoint = configuration["TripPlanner:OverpassUrl"] ?? "https://overpass-api.de/api/interpreter";
+        using var body = new FormUrlEncodedContent(new Dictionary<string, string> { ["data"] = Query() });
+        using var response = await client.PostAsync(endpoint, body, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        var data = await JsonSerializer.DeserializeAsync<OsmExtract>(stream, JsonOptions, cancellationToken);
+        if (data?.Elements is null || !string.IsNullOrWhiteSpace(data.Remark))
+            throw new InvalidDataException("OpenStreetMap returned an incomplete extract.");
+
+        return BuildMap(data.Elements);
+    }
+
+    private static async Task<TripMapData> LoadBundledMapAsync(CancellationToken cancellationToken)
+    {
+        await using var resource = typeof(OsmTripMapRepository).Assembly.GetManifestResourceStream("MapAI.DaNangTripMap")
+            ?? throw new InvalidDataException("The bundled Da Nang walking map was not packaged.");
+        await using var uncompressed = new GZipStream(resource, CompressionMode.Decompress);
+        return await JsonSerializer.DeserializeAsync<TripMapData>(uncompressed, JsonOptions, cancellationToken)
+            ?? throw new InvalidDataException("The bundled Da Nang walking map could not be read.");
+    }
+
     private static string Query()
     {
         var box = FormattableString.Invariant($"({TripRules.South},{TripRules.West},{TripRules.North},{TripRules.East})");
         return $"""
-            [out:json][timeout:55];
+            [out:json][timeout:10];
             way["highway"~"^(footway|pedestrian|path|steps|living_street|residential|service|unclassified|tertiary|secondary|primary|track)$"]["area"!="yes"]{box};
             out geom;
             (

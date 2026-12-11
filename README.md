@@ -138,6 +138,8 @@ Từ frontend, chạy `npm run mobile:sync:dev` rồi `npm run android:open`. Ch
 | `/visual-translator` | Chụp hoặc chọn ảnh khi có Internet để dịch. Lịch sử bản dịch mở được khi mất mạng. |
 | `/offline-toolkit` | Mở SOS, lưu địa chỉ lưu trú và quy đổi tiền tệ theo tỷ giá đã lưu. |
 
+Khi Overpass hết thời gian chờ, API Lịch trình dùng mạng đường đi bộ và danh mục Đà Nẵng có sẵn trong backend. Dữ liệu bản đồ © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Sau khi cập nhật gói ngoại tuyến trên frontend, chạy `node MapAI_BE-main/scripts/build-trip-map-fallback.mjs` từ thư mục gốc để đóng gói lại dữ liệu dự phòng.
+
 Hộ chiếu lấy danh mục từ các địa điểm đã công bố trong database MapAI. Với database mới, nhập dữ liệu địa điểm của nhóm hoặc thêm và duyệt một địa điểm Đà Nẵng thuộc nhóm **Ẩm thực**, **Biển đảo** hoặc **Văn hóa**. [API danh mục Check-in](http://localhost:5281/api/v1/travel-passport/destinations) · [Hướng dẫn từng tiện ích](MapAI_FE-feature-map-api/README.md)
 
 <details>
