@@ -1,10 +1,11 @@
 import { isNative } from '../../config/platform';
 const root = `${import.meta.env.BASE_URL}offline/`;
+const embedded = isNative || import.meta.env.VITE_BUILD_TARGET === 'mobile';
 export const packageSource = {
   // Capacitor serves these files from the installed APK/IPA, including in airplane mode.
-  embedded: isNative || import.meta.env.VITE_BUILD_TARGET === 'mobile',
+  embedded,
   async read(path) {
-    const response = await fetch(`${root}${path}`, { cache: 'no-cache', signal: AbortSignal.timeout(60000) });
+    const response = await fetch(`${root}${path}`, { cache: embedded ? 'no-store' : 'no-cache', signal: AbortSignal.timeout(60000) });
     if (!response.ok) throw new Error(`Không đọc được ${path} (${response.status}). Gói cũ vẫn được giữ lại.`);
     return response;
   },
