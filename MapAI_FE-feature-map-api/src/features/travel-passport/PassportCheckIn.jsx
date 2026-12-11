@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom'
 export function CheckInButton({ busy, disabled, onClick }) {
   const { t } = useI18n()
   return (
-    <button type="button" className="passport-button passport-primary" onClick={onClick} disabled={disabled || Boolean(busy)}>
+    <button type="button" className="passport-button feature-primary" onClick={onClick} disabled={disabled || Boolean(busy)}>
       <Stamp size={18} aria-hidden="true" />
       {busy === 'stamp' ? t("Đang kiểm tra GPS…") : t("Đóng dấu Check-in")}
     </button>
@@ -17,7 +17,7 @@ export function CheckInButton({ busy, disabled, onClick }) {
 export function GpsButton({ busy, fix, onClick }) {
   const { t } = useI18n()
   return (
-    <button type="button" className="passport-button passport-secondary" onClick={onClick} disabled={Boolean(busy)}>
+    <button type="button" className="passport-button feature-secondary" onClick={onClick} disabled={Boolean(busy)}>
       <Crosshair size={18} aria-hidden="true" />
       {busy === 'gps' ? t("Đang định vị…") : fix ? t("Định vị lại") : t("Dùng vị trí của tôi")}
     </button>
@@ -61,12 +61,12 @@ export default function PassportCheckIn({
           <>
             {ownerId ? <CheckInButton busy={busy} disabled={!nearby} onClick={onCheckIn} /> :
               <Link to="/login" state={{ from: { pathname: TRAVEL_PASSPORT_PATH } }}
-                className="passport-button passport-primary" aria-disabled={!online}
+                className="passport-button feature-primary" aria-disabled={!online}
                 onClick={(event) => { if (!online) event.preventDefault() }}>{t("Đăng nhập")}</Link>}
             <GpsButton busy={busy} fix={fix} onClick={onLocate} />
           </>
         ) : online && (
-          <button type="button" className="passport-button passport-primary" disabled={catalogBusy} onClick={onDownload}>
+          <button type="button" className="passport-button feature-primary" disabled={catalogBusy} onClick={onDownload}>
             <CloudDownload size={18} aria-hidden="true" /> {catalogBusy ? t("Đang tải danh mục…") : t("Tải danh mục")}
           </button>
         )}

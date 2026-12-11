@@ -1,6 +1,6 @@
 import FeatureIntro, { FeatureStatus } from '../components/FeatureIntro'
 import { useI18n } from '../i18n/useI18n'
-import { BookOpen, Cloud, CloudDownload, CloudOff, Navigation, X } from 'lucide-react'
+import { BookOpen, CloudDownload, Navigation, X } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -20,14 +20,14 @@ import './TravelPassport.css'
 
 const empty = []
 
-function PassportIntro({ total, visited, pending, unavailable, online }) {
+function PassportIntro({ total, visited, pending, unavailable, online, children }) {
   const { t } = useI18n()
   const percent = total ? Math.round(visited * 100 / total) : 0
   const title = percent >= 75 && visited > 0 ? t("Thổ địa Đà Thành") : visited >= 3 ? t("Người yêu Đà Nẵng") : t("Khách phương xa")
   const remain = pending - unavailable
   return (
-    <FeatureIntro icon={BookOpen} title={t("Hộ chiếu khám phá")} accent={t("Đà Nẵng")}
-      actions={<FeatureStatus icon={online ? Cloud : CloudOff}>{online ? t("Có kết nối") : t("Đang ngoại tuyến")}</FeatureStatus>}>
+    <FeatureIntro icon={BookOpen} label={t("Check-in Đà Nẵng")} title={t("Hộ chiếu khám phá")} accent={t("Đà Nẵng")}
+      status={<FeatureStatus tone={online ? 'online' : 'offline'}>{online ? t("Có kết nối") : t("Đang ngoại tuyến")}</FeatureStatus>}>
       <div className="passport-summary">
         <p className="passport-rank"><BookOpen size={17} aria-hidden="true" /> {title}</p>
         <div className="passport-progress">
@@ -41,6 +41,7 @@ function PassportIntro({ total, visited, pending, unavailable, online }) {
           </span>
         ) : null}
       </div>
+      {children}
     </FeatureIntro>
   )
 }
@@ -70,7 +71,7 @@ function DestinationDialog({ place, stamp, online, ownerId, checkIn, onClose }) 
       <div className="passport-dialog-actions">
         {!stamp && ownerId && <CheckInButton busy={busy} disabled={!canCheckIn(fix, place)} onClick={() => void locate(place)} />}
         {!stamp && <GpsButton busy={busy} fix={fix} onClick={() => void locate()} />}
-        {online ? <Link to={to} className="passport-button passport-secondary"><Navigation size={17} aria-hidden="true" />{t("Chỉ đường tới đây")} </Link> : <p className="passport-muted">{t("Cần kết nối để mở chỉ đường trên bản đồ.")}</p>}
+        {online ? <Link to={to} className="passport-button feature-secondary"><Navigation size={17} aria-hidden="true" />{t("Chỉ đường tới đây")} </Link> : <p className="passport-muted">{t("Cần kết nối để mở chỉ đường trên bản đồ.")}</p>}
       </div>
     </PassportDialog>
   )
@@ -90,7 +91,7 @@ function BadgeDialog({ badges, onClose }) {
               <span>{new Date(badge.earnedAt).toLocaleDateString(locale, { dateStyle: "short" })}</span></li>
           ))}
         </ul>
-        <button type="button" className="passport-button passport-primary" onClick={onClose}>{t("Tiếp tục khám phá")}</button>
+        <button type="button" className="passport-button feature-primary" onClick={onClose}>{t("Tiếp tục khám phá")}</button>
       </div>
     </PassportDialog>
   )
@@ -161,12 +162,13 @@ function PassportContent({ ownerId, online, authLoading }) {
 
   return (
     <>
-      <PassportIntro visited={progress} total={places.length} pending={pending} unavailable={unavailable} online={online} />
+      <PassportIntro visited={progress} total={places.length} pending={pending} unavailable={unavailable} online={online}>
+        <PassportCheckIn online={online} ownerId={ownerId} authLoading={authLoading} catalog={catalog}
+          catalogBusy={catalogBusy} catalogError={catalogError} onDownload={() => void downloadCatalog()} fix={fix}
+          busy={busy} error={error} closest={nearest} nearby={nearby} recentStamp={recentStamp} stamped={stamped}
+          onLocate={() => void locate()} onCheckIn={() => { if (nearby) void locate(nearby) }} />
+      </PassportIntro>
       {local?.storageError && <p className="passport-error" role="alert">{t(local.storageError)}</p>}
-      <PassportCheckIn online={online} ownerId={ownerId} authLoading={authLoading} catalog={catalog}
-        catalogBusy={catalogBusy} catalogError={catalogError} onDownload={() => void downloadCatalog()} fix={fix}
-        busy={busy} error={error} closest={nearest} nearby={nearby} recentStamp={recentStamp} stamped={stamped}
-        onLocate={() => void locate()} onCheckIn={() => { if (nearby) void locate(nearby) }} />
       {local?.sync?.error && (
         <p className="passport-sync-error">{t(local.sync.error)} {t("Các con dấu vẫn lưu trên thiết bị.")} {online && ownerId && <button type="button" onClick={() => void syncPassport(ownerId).catch(() => {})}>{t("Thử đồng bộ")}</button>}
         </p>
@@ -175,7 +177,7 @@ function PassportContent({ ownerId, online, authLoading }) {
       <div className="passport-collections">
         <PassportBadges badges={badges} stamps={stamps} />
         <PassportDestinations places={places} stamps={stamps} filter={filter} setFilter={setFilter}
-          onSelect={selectPlace} recentStamp={recentStamp} />
+          onSelect={selectPlace} recentStamp={recentStamp} fix={fix} />
       </div>
       <PassportHistory stamps={stamps} />
       {newBadges.length > 0 ? <BadgeDialog badges={newBadges} onClose={() => { clearBadges(); selectPlace(null) }} /> :

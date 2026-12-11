@@ -11,7 +11,7 @@ const contacts = [
 export default function EmergencyDialGrid() {
   const { t } = useI18n()
   return (
-    <section className="toolkit-panel toolkit-emergency" aria-labelledby="toolkit-emergency-title">
+    <section className="feature-panel toolkit-emergency" aria-labelledby="toolkit-emergency-title">
       <div className="toolkit-section-header">
         <span className="toolkit-icon toolkit-icon-danger"><PhoneCall size={21} aria-hidden="true" /></span>
         <div>

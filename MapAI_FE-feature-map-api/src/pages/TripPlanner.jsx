@@ -1,6 +1,6 @@
 import FeatureIntro, { FeatureStatus } from '../components/FeatureIntro'
 import { useI18n } from '../i18n/useI18n'
-import { CalendarCheck, CalendarDays, Cloud, CloudOff, Download, MapPinned, Pencil, Trash2 } from 'lucide-react'
+import { ArrowUpRight, CalendarCheck, CalendarDays, Download, Landmark, Pencil, Trash2, Utensils, Waves } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useAuth } from '../hooks/useAuth'
@@ -17,6 +17,52 @@ import TripRouteDialog from '../features/trip-planner/TripRouteDialog'
 import TripTimeline from '../features/trip-planner/TripTimeline'
 import './TripPlanner.css'
 
+const defaultPreferences = { days: 2, travelers: 2, budgetVnd: 2_000_000, interests: ['food', 'culture'], note: '' }
+const tripSamples = [
+  {
+    title: 'Biển Mỹ Khê và Sơn Trà', icon: Waves,
+    preferences: { days: 2, budgetVnd: 2_000_000, interests: ['nature', 'relax', 'photos'], note: 'Ưu tiên biển Mỹ Khê và bán đảo Sơn Trà.' },
+  },
+  {
+    title: 'Food tour Đà Nẵng', icon: Utensils,
+    preferences: { days: 1, budgetVnd: 800_000, interests: ['food'], note: 'Ưu tiên mì Quảng, bánh tráng cuốn thịt heo và các món địa phương.' },
+  },
+  {
+    title: 'Văn hóa bên sông Hàn', icon: Landmark,
+    preferences: { days: 1, budgetVnd: 600_000, interests: ['culture', 'photos'], note: 'Ưu tiên Bảo tàng Điêu khắc Chăm, Cầu Rồng và các điểm ven sông Hàn.' },
+  },
+]
+
+function TripSamples({ generating, onSelect }) {
+  const { t } = useI18n()
+  return (
+    <>
+      <div className="planner-section-heading">
+        <span className="planner-heading-icon"><CalendarDays size={20} aria-hidden="true" /></span>
+        <div>
+          <h2>{t("Lịch trình mẫu")}</h2>
+          <p className="planner-muted">{t("Chọn mẫu để bắt đầu hoặc chỉnh nhu cầu chuyến đi.")}</p>
+        </div>
+      </div>
+      <ul className="planner-samples">
+        {tripSamples.map(({ title, icon: Icon, preferences }) => (
+          <li key={title}>
+            <button type="button" disabled={generating} onClick={() => onSelect(preferences)}>
+              <span className="planner-heading-icon"><Icon size={20} aria-hidden="true" /></span>
+              <span>
+                <strong>{t(title)}</strong>
+                <small>{t(preferences.days === 1 ? "1 ngày" : "{count} ngày", { count: preferences.days })} · {formatDong(preferences.budgetVnd)}</small>
+              </span>
+              <ArrowUpRight size={17} aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {generating && <p role="status" className="planner-muted">{t("Đang chọn các điểm ghé phù hợp với nhu cầu của bạn.")}</p>}
+    </>
+  )
+}
+
 async function currentPosition() {
   try {
     const { coords } = await getDeviceLocation()
@@ -29,7 +75,7 @@ async function currentPosition() {
 function SavedTrips({ trips, activeId, ownerId, onSelect }) {
   const { t } = useI18n()
   return (
-    <section className="planner-panel planner-saved" aria-labelledby="planner-saved-title">
+    <section className="feature-panel planner-saved" aria-labelledby="planner-saved-title">
       <div className="planner-section-heading">
         <span className="planner-heading-icon"><CalendarCheck size={20} aria-hidden="true" /></span>
         <h2 id="planner-saved-title">{t("Lịch trình đã lưu")}</h2>
@@ -99,8 +145,8 @@ function TripTitle({ trip, onDelete, onRename, graphReady }) {
           <label htmlFor="planner-trip-name">{t("Tên lịch trình")}</label>
           <input id="planner-trip-name" value={name} onChange={(event) => setName(event.target.value)}
             required maxLength={120} />
-          <button type="submit" className="planner-button planner-primary" disabled={busy}>{t("Lưu tên")}</button>
-          <button type="button" className="planner-button planner-secondary" disabled={busy}
+          <button type="submit" className="planner-button feature-primary" disabled={busy}>{t("Lưu tên")}</button>
+          <button type="button" className="planner-button feature-secondary" disabled={busy}
             onClick={() => setRenaming(false)}>{t("Hủy")}</button>
         </form>
       )}
@@ -136,9 +182,11 @@ export default function TripPlanner() {
   const saved = local?.ownerId === ownerId ? local : null
   const trips = saved?.trips ?? []
   const graph = saved?.graph
+  const [preferences, setPreferences] = useState(defaultPreferences)
   const [selected, setSelected] = useState(null)
   const active = trips.find(trip => trip.id === selected) ?? trips[0]
   const itinerary = useRef(null)
+  const sidebar = useRef(null)
   const [generating, setGenerating] = useState(false)
   const [generateError, setGenerateError] = useState('')
   const controller = useRef(null)
@@ -177,6 +225,13 @@ export default function TripPlanner() {
     }
   }
 
+  function useSample(sample) {
+    const next = { ...defaultPreferences, ...sample }
+    setPreferences(next)
+    if (online && signedIn) void createPlan(next)
+    else sidebar.current?.scrollIntoView({ block: 'start' })
+  }
+
   async function downloadMap() {
     setDownloading(true)
     setRouteError('')
@@ -213,16 +268,16 @@ export default function TripPlanner() {
   return (
     <div className="planner-page mapai-feature">
       <div className="feature-content">
-        <FeatureIntro icon={CalendarDays} title={t("Lập lịch trình du lịch")} accent={t("thông minh")}
+        <FeatureIntro icon={CalendarDays} label={t("Trợ lý lịch trình AI")} title={t("Lập lịch trình du lịch")} accent={t("thông minh")}
           description={t("Khám phá Đà Nẵng theo từng ngày và tải đường đi bộ để dùng khi mất mạng.")}
-          actions={<FeatureStatus icon={online ? Cloud : CloudOff}>{online ? t("Có kết nối") : t("Đang ngoại tuyến")}</FeatureStatus>} />
+          status={<FeatureStatus tone={online ? 'online' : 'offline'}>{online ? t("Có kết nối") : t("Đang ngoại tuyến")}</FeatureStatus>} />
         <div className="planner-layout">
-          <aside className="planner-sidebar">
+          <aside ref={sidebar} className="planner-sidebar">
             <TripPreferenceForm online={online} signedIn={signedIn} generating={generating}
-              onGenerate={createPlan} error={generateError} />
+              preferences={preferences} setPreferences={setPreferences} onGenerate={createPlan} error={generateError} />
             <SavedTrips trips={trips} activeId={active?.id} ownerId={ownerId} onSelect={selectTrip} />
           </aside>
-          <section ref={itinerary} className="planner-panel planner-itinerary" aria-label={t("Lịch trình du lịch")}>
+          <section ref={itinerary} className="feature-panel planner-itinerary" aria-label={t("Lịch trình du lịch")}>
             {saved?.error && <p className="planner-error" role="alert">{t(saved.error)}</p>}
             {active ? (
               <>
@@ -237,7 +292,7 @@ export default function TripPlanner() {
                 {!graph && (
                   <div className="planner-map-download">
                     <p className="planner-muted">{t("Tải mạng đường Đà Nẵng để chỉ đường ngoại tuyến.")}</p>
-                    <button type="button" className="planner-button planner-secondary" onClick={downloadMap}
+                    <button type="button" className="planner-button feature-secondary" onClick={downloadMap}
                       disabled={!online || !signedIn || downloading}>
                       <Download size={17} aria-hidden="true" /> {downloading ? t("Đang tải…") : t("Tải mạng đường")}
                     </button>
@@ -248,15 +303,7 @@ export default function TripPlanner() {
                 <TripTimeline key={active.id} plan={active.plan} graphReady={Boolean(graph) && !routing}
                   onRoute={openRoute} />
               </>
-            ) : (
-              <div className="planner-empty">
-                <span className="planner-heading-icon"><MapPinned size={26} aria-hidden="true" /></span>
-                <h2>{t("Lịch trình Đà Nẵng")}</h2>
-                <p className="planner-muted">{generating
-                  ? t("Đang chọn các điểm ghé phù hợp với nhu cầu của bạn.")
-                  : t("Tạo lịch trình hoặc mở một chuyến đi đã lưu.")}</p>
-              </div>
-            )}
+            ) : <TripSamples generating={generating} onSelect={useSample} />}
           </section>
         </div>
         {route?.ownerId === ownerId && graph && (

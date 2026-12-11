@@ -1,6 +1,7 @@
 import { useI18n } from '../../i18n/useI18n'
 import { Award, Clock3, Landmark, LockKeyhole, MapPin, Stamp, Utensils, Waves } from 'lucide-react'
 import { PASSPORT_THEMES } from './config'
+import { formatDistance, locationDistance, validFix } from './rules'
 
 const icons = { food: Utensils, sea: Waves, culture: Landmark }
 
@@ -23,7 +24,7 @@ export function PassportBadges({ badges, stamps }) {
   const { t, locale } = useI18n()
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "short" })
   return (
-    <section className="passport-badges" aria-labelledby="passport-badge-heading">
+    <section className="feature-panel passport-badges" aria-labelledby="passport-badge-heading">
       <div className="passport-section-heading">
         <Award size={23} aria-hidden="true" />
         <h2 id="passport-badge-heading">{t("Bộ sưu tập huy hiệu")}</h2>
@@ -49,20 +50,21 @@ export function PassportBadges({ badges, stamps }) {
   )
 }
 
-export function PassportDestinations({ places, stamps, filter, setFilter, onSelect, recentStamp }) {
+export function PassportDestinations({ places, stamps, filter, setFilter, onSelect, recentStamp, fix }) {
   const { t } = useI18n()
   const shown = filter === 'all' ? places : places.filter(place => place.theme === filter)
   const stamped = new Map(stamps.map(stamp => [stamp.locationId, stamp]))
+  const showDistance = validFix(fix)
   return (
-    <section className="passport-destinations" aria-labelledby="passport-destinations-heading">
+    <section className="feature-panel passport-destinations" aria-labelledby="passport-destinations-heading">
       <div className="passport-section-heading">
         <Stamp size={23} aria-hidden="true" />
         <h2 id="passport-destinations-heading">{t("Con dấu điểm đến")}</h2>
       </div>
       <div className="passport-filters" role="group" aria-label={t("Lọc địa điểm theo chủ đề")}>
-        <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{t("Tất cả")}</button>
+        <button type="button" className="feature-chip" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{t("Tất cả")}</button>
         {Object.entries(PASSPORT_THEMES).map(([id, theme]) => (
-          <button type="button" key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{t(theme.label)}</button>
+          <button type="button" className="feature-chip" key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{t(theme.label)}</button>
         ))}
       </div>
       {shown.length ? (
@@ -72,14 +74,18 @@ export function PassportDestinations({ places, stamps, filter, setFilter, onSele
             const state = stamp ? (stamp.pending ? 'pending' : 'synced') : 'locked'
             return (
               <li key={place.id}>
-                <button type="button" className={'passport-stamp stamp-' + state}
+                <button type="button" className={'passport-stamp stamp-' + state} data-theme={place.theme}
                   onClick={() => onSelect(place.id)}>
                   <span className={'passport-seal' + (recentStamp === place.id ? ' is-new' : '')}>
                     <PassportThemeIcon theme={place.theme} />
                     {!stamp && <LockKeyhole className="passport-seal-lock" size={11} aria-hidden="true" />}
                   </span>
                   <strong>{place.name}</strong>
-                  {stamp ? <StampStatus stamp={stamp} /> : <span className="passport-locked-label">{t("Chưa khám phá")}</span>}
+                  {stamp ? <StampStatus stamp={stamp} /> : (
+                    <span className="passport-locked-label">
+                      {showDistance ? t("Cách bạn khoảng {distance}", { distance: formatDistance(locationDistance(fix, place)) }) : t("Chưa khám phá")}
+                    </span>
+                  )}
                 </button>
               </li>
             )
@@ -95,7 +101,7 @@ export function PassportHistory({ stamps }) {
   const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" })
   if (!stamps.length) return null
   return (
-    <section className="passport-history" aria-labelledby="passport-history-heading">
+    <section className="feature-panel passport-history" aria-labelledby="passport-history-heading">
       <div className="passport-section-heading">
         <Clock3 size={23} aria-hidden="true" />
         <h2 id="passport-history-heading">{t("Nhật ký check-in")}</h2>

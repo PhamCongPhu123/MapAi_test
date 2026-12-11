@@ -148,13 +148,13 @@ export default function TripRouteDialog({ graph, route, onClose }) {
           <h2 id="planner-route-title"><Footprints size={23} aria-hidden="true" /> {t("Chỉ đường đi bộ A*")}</h2>
           <p>{t("{distance} · khoảng {minutes} phút", { distance: formatDistance(meters), minutes: walkingMinutes(meters) })}</p>
         </div>
-        <button className="planner-button planner-secondary" type="button" onClick={close} aria-label={t("Đóng chỉ đường")}>
+        <button className="planner-button feature-secondary" type="button" onClick={close} aria-label={t("Đóng chỉ đường")}>
           <X size={21} aria-hidden="true" />
         </button>
       </div>
       {isOpen && <RouteMap graph={graph} route={route} position={position} />}
       {navigator.geolocation && (
-        <button className="planner-button planner-secondary" type="button" aria-pressed={tracking} onClick={() => {
+        <button className="planner-button feature-secondary" type="button" aria-pressed={tracking} onClick={() => {
           setTracking(!tracking)
           setPosition(null)
           setLocationError('')

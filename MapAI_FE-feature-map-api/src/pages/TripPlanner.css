@@ -15,16 +15,8 @@
   align-items: start;
 }
 
-.planner-itinerary { scroll-margin-top: calc(4.75rem + var(--safe-top)); }
-
-.planner-panel {
-  min-width: 0;
-  padding: clamp(15px, 2.4vw, 22px);
-  border: 1px solid var(--planner-border);
-  border-radius: 19px;
-  background: var(--feature-surface);
-  box-shadow: 0 12px 28px rgb(0 0 0 / 17%);
-}
+.planner-itinerary,
+.planner-sidebar { scroll-margin-top: calc(4.75rem + var(--safe-top)); }
 
 .planner-form {
   display: grid;
@@ -42,8 +34,7 @@
   gap: 10px;
 }
 
-.planner-section-heading h2,
-.planner-empty h2 {
+.planner-section-heading h2 {
   font-size: 1.14rem;
   font-weight: 790;
 }
@@ -79,7 +70,7 @@
   border: 1px solid var(--feature-outline);
   border-radius: 10px;
   color: var(--planner-ink);
-  background: var(--feature-raised);
+  background: var(--surface-input);
   font-size: 1rem;
   font-weight: 560;
 }
@@ -96,8 +87,62 @@
 
 .planner-input-pair {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: 9px;
+}
+
+.planner-field {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+}
+
+.planner-stepper,
+.planner-budget-field {
+  position: relative;
+  margin-top: 5px;
+}
+
+.planner-stepper {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) 2rem;
+  border: 1px solid var(--feature-outline);
+  border-radius: 10px;
+  background: var(--surface-input);
+}
+
+.planner-stepper button {
+  display: grid;
+  min-height: 42px;
+  place-items: center;
+  color: var(--feature-blue);
+}
+
+.planner-stepper button:hover:not(:disabled) { background: var(--feature-hover); }
+.planner-stepper button:disabled { opacity: 0.45; }
+
+.planner-stepper input {
+  min-height: 42px;
+  margin: 0;
+  padding-inline: 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: center;
+  appearance: textfield;
+}
+
+.planner-stepper input::-webkit-inner-spin-button,
+.planner-stepper input::-webkit-outer-spin-button { appearance: none; }
+
+.planner-budget-field input { margin: 0; padding-inline-end: 1.8rem; }
+.planner-budget-field span {
+  position: absolute;
+  inset-inline-end: 0.65rem;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--feature-muted);
+  pointer-events: none;
 }
 
 .planner-day-options,
@@ -134,23 +179,6 @@
   gap: 6px;
 }
 
-.planner-choice:hover,
-.planner-secondary:hover:not(:disabled) {
-  background: var(--feature-hover);
-}
-
-.planner-choice[aria-pressed="true"] {
-  border-color: #5f84b9;
-  background: var(--planner-tint);
-  color: var(--feature-text);
-}
-
-.planner-primary {
-  border-color: var(--planner-accent);
-  background: var(--planner-accent);
-  color: #fff;
-}
-.planner-primary:hover:not(:disabled) { background: #2d65cc; }
 .planner-button:disabled { opacity: 0.55; cursor: default; }
 .planner-icon-button { width: 44px; padding: 0; }
 .planner-link { color: var(--planner-darker); text-decoration: underline; font-weight: 720; font-size: 0.84rem; }
@@ -178,13 +206,35 @@
 .planner-saved button[aria-pressed="true"] { border-color: #5f84b9; background: var(--planner-tint); }
 .planner-saved button span { color: var(--planner-muted); font-size: 0.76rem; }
 
-.planner-empty {
+.planner-samples {
   display: grid;
-  justify-items: center;
-  gap: 11px;
-  padding: clamp(20px, 7vw, 80px) 12px;
-  text-align: center;
+  gap: 0.65rem;
+  margin-block: 1rem;
 }
+
+.planner-samples button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  width: 100%;
+  min-height: 4.25rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: var(--surface-card);
+  color: var(--feature-text);
+  text-align: left;
+}
+
+.planner-samples button:hover:not(:disabled) {
+  border-color: var(--border-highlight);
+  background: var(--feature-hover);
+}
+
+.planner-samples button > svg { color: var(--feature-blue); }
+.planner-samples strong { display: block; font-size: 0.92rem; }
+.planner-samples small { display: block; margin-top: 0.2rem; color: var(--feature-muted); }
 
 .planner-trip-heading,
 .planner-timeline-controls {
@@ -333,5 +383,12 @@
 .planner-route-legs ol { margin-top: 7px; padding-left: 21px; list-style: decimal; color: var(--feature-muted); font-size: 0.86rem; }
 
 @media (min-width: 62rem) {
-  .planner-layout { grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.42fr); }
+  .planner-layout { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); }
+}
+
+@media (min-width: 62rem) and (min-height: 52rem) {
+  .planner-sidebar {
+    position: sticky;
+    top: calc(5rem + var(--safe-top));
+  }
 }

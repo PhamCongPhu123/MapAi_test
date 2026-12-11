@@ -60,7 +60,7 @@ export default function StayCard() {
   }
 
   return (
-    <section className="toolkit-panel toolkit-stay" aria-labelledby="toolkit-stay-title">
+    <section className="feature-panel toolkit-stay" aria-labelledby="toolkit-stay-title">
       <div className="toolkit-section-header">
         <span className="toolkit-icon"><BedDouble size={22} aria-hidden="true" /></span>
         <div>
@@ -97,10 +97,10 @@ export default function StayCard() {
           </div>
           {error && <p className="toolkit-error" role="alert">{t(error)}</p>}
           <div className="toolkit-buttons">
-            <button className="toolkit-button toolkit-primary" type="submit" disabled={saving}>
+            <button className="toolkit-button feature-primary" type="submit" disabled={saving}>
               <Save size={17} aria-hidden="true" /> {t("Lưu địa chỉ")} </button>
             <button
-              className="toolkit-button toolkit-secondary"
+              className="toolkit-button feature-secondary"
               type="button"
               onClick={() => setDraft(null)}
               disabled={saving}
@@ -127,7 +127,7 @@ export default function StayCard() {
           </div>
           <div className="toolkit-buttons">
             <DriverShowCard stay={stay} />
-            <button className="toolkit-button toolkit-secondary" type="button" onClick={editStay}>
+            <button className="toolkit-button feature-secondary" type="button" onClick={editStay}>
               <Pencil size={16} aria-hidden="true" /> {t("Chỉnh sửa")} </button>
           </div>
         </>
@@ -140,7 +140,7 @@ export default function StayCard() {
                 ? t("Chưa có địa chỉ lưu trú.")
                 : t("Đang đọc địa chỉ lưu trú…")}
           </p>
-          <button className="toolkit-button toolkit-primary" type="button" onClick={editStay} disabled={!stored}>
+          <button className="toolkit-button feature-primary" type="button" onClick={editStay} disabled={!stored}>
             <Plus size={19} aria-hidden="true" /> {t("Thêm địa chỉ")} </button>
         </div>
       )}

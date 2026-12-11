@@ -7,6 +7,7 @@ import { INITIAL_RATES, prepareRateCache, readRateSnapshot, toolkitDb } from './
 
 const quickAmounts = [10_000, 50_000, 100_000, 500_000]
 const inputFormat = new Intl.NumberFormat('vi-VN')
+const currencyFlags = { USD: '🇺🇸', KRW: '🇰🇷', JPY: '🇯🇵', EUR: '🇪🇺' }
 
 function parseDong(value) {
   const text = value.trim().replace(/[\u00a0\u202f]/g, ' ')
@@ -16,12 +17,20 @@ function parseDong(value) {
   return Number.isSafeInteger(amount) ? amount : null
 }
 
+function parseForeignCurrency(value) {
+  const text = value.trim()
+  if (!/^\d+(?:[.,]\d+)?$/.test(text)) return null
+  const amount = Number(text.replace(',', '.'))
+  return amount <= Number.MAX_SAFE_INTEGER ? amount : null
+}
+
 export default function CurrencyConverter({ online }) {
   const { t, locale } = useI18n()
   const numberFormat = new Intl.NumberFormat(locale)
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' })
   const [input, setInput] = useState(inputFormat.format(100_000))
   const [currency, setCurrency] = useState('USD')
+  const [reversed, setReversed] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const snapshot = useLiveQuery(readRateSnapshot, [], INITIAL_RATES)
@@ -33,9 +42,14 @@ export default function CurrencyConverter({ online }) {
     }
   })
   const amounts = saved?.amounts ?? []
-  const value = parseDong(input)
+  const source = reversed ? currency : 'VND'
+  const target = reversed ? 'VND' : currency
+  const rate = snapshot.rates[currency]
+  const value = reversed ? parseForeignCurrency(input) : parseDong(input)
+  const converted = value === null ? null : value * (reversed ? 1 / rate : rate)
+  const resultFormat = new Intl.NumberFormat(locale, { style: 'currency', currency: target, currencyDisplay: 'code' })
   const invalid = input.trim() !== '' && value === null
-  const isSaved = amounts.some(({ amount }) => amount === value)
+  const isSaved = !reversed && amounts.some(({ amount }) => amount === value)
 
   useEffect(() => {
     const refresh = () => void prepareRateCache(online)
@@ -70,24 +84,41 @@ export default function CurrencyConverter({ online }) {
   }
 
   function selectAmount(amount) {
+    setReversed(false)
     setInput(numberFormat.format(amount))
   }
 
+  function swapCurrencies() {
+    setReversed(current => !current)
+    if (converted === null || converted > Number.MAX_SAFE_INTEGER) {
+      setInput('')
+      return
+    }
+    setInput(reversed ? numberFormat.format(Math.round(converted))
+      : String(Number(converted.toFixed(resultFormat.resolvedOptions().maximumFractionDigits))))
+  }
+
   return (
-    <section className="toolkit-panel toolkit-currency" aria-labelledby="toolkit-exchange-title">
+    <section className="feature-panel toolkit-currency" aria-labelledby="toolkit-exchange-title">
       <div className="toolkit-section-header">
         <span className="toolkit-icon"><ArrowRightLeft size={21} aria-hidden="true" /></span>
         <div>
           <h2 id="toolkit-exchange-title">{t("Quy đổi tiền tệ")}</h2>
-          <p>{t("Tính nhanh từ đồng Việt Nam bằng tỷ giá đã lưu.")}</p>
+          <p>{t("Quy đổi hai chiều bằng tỷ giá đã lưu.")}</p>
         </div>
       </div>
       <div className="toolkit-exchange-form">
-        <label className="toolkit-field-label" htmlFor="toolkit-amount">{t("Số tiền (VND)")}</label>
+        <div className="toolkit-conversion-direction">
+          <label className="toolkit-field-label" htmlFor="toolkit-amount">{t("Số tiền ({currency})", { currency: source })}</label>
+          <button type="button" className="toolkit-button feature-secondary toolkit-swap"
+            aria-label={t("Đảo chiều quy đổi tiền tệ")} onClick={swapCurrencies}>
+            {source} <ArrowRightLeft size={15} aria-hidden="true" /> {target}
+          </button>
+        </div>
         <div className="toolkit-amount-field">
           <input
             id="toolkit-amount"
-            inputMode="numeric"
+            inputMode={reversed ? 'decimal' : 'numeric'}
             type="text"
             value={input}
             onChange={(event) => setInput(event.target.value)}
@@ -96,16 +127,18 @@ export default function CurrencyConverter({ online }) {
             aria-invalid={invalid}
             aria-describedby={invalid ? 'toolkit-amount-error' : undefined}
           />
-          <span aria-hidden="true">₫</span>
+          <span aria-hidden="true">{reversed ? currency : '₫'}</span>
         </div>
         {invalid && (
-          <p className="toolkit-error" id="toolkit-amount-error">{t("Nhập số VND nguyên, ví dụ 150.000.")}</p>
+          <p className="toolkit-error" id="toolkit-amount-error">
+            {t(reversed ? "Nhập số tiền, ví dụ 12,50." : "Nhập số VND nguyên, ví dụ 150.000.")}
+          </p>
         )}
-        <div className="toolkit-quick-amounts" role="group" aria-label={t("Mệnh giá nhanh")}>
+        {!reversed && <div className="toolkit-quick-amounts" role="group" aria-label={t("Mệnh giá nhanh")}>
           {quickAmounts.map((amount) => (
             <button
               key={amount}
-              className="toolkit-chip"
+              className="toolkit-chip feature-chip"
               type="button"
               aria-label={t("{amount} đồng", { amount: numberFormat.format(amount) })}
               aria-pressed={amount === value}
@@ -114,13 +147,13 @@ export default function CurrencyConverter({ online }) {
               {amount / 1000}k
             </button>
           ))}
-        </div>
+        </div>}
         <fieldset className="toolkit-currencies">
-          <legend className="toolkit-field-label">{t("Đổi sang")}</legend>
+          <legend className="toolkit-field-label">{t(reversed ? "Đổi từ" : "Đổi sang")}</legend>
           <div>
             {CURRENCIES.map((code) => (
-              <button key={code} type="button" aria-pressed={code === currency} onClick={() => setCurrency(code)}>
-                {code}
+              <button key={code} type="button" className="feature-chip" aria-pressed={code === currency} onClick={() => setCurrency(code)}>
+                <span aria-hidden="true">{currencyFlags[code]}</span> {code}
               </button>
             ))}
           </div>
@@ -128,7 +161,7 @@ export default function CurrencyConverter({ online }) {
         <div className="toolkit-conversion">
           <label htmlFor="toolkit-result">{t("Kết quả ước tính")}</label>
           <output id="toolkit-result" htmlFor="toolkit-amount" aria-live="polite">
-            {value === null ? '—' : new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'code' }).format(value * snapshot.rates[currency])}
+            {converted === null ? '—' : resultFormat.format(converted)}
           </output>
         </div>
         <p className={'toolkit-rate-note' + (online ? '' : ' toolkit-rate-offline')}>
@@ -143,15 +176,15 @@ export default function CurrencyConverter({ online }) {
       <div className="toolkit-favorites">
         <div className="toolkit-favorites-header">
           <h3>{t("Số tiền hay dùng")}</h3>
-          <button
+          {!reversed && <button
             type="button"
-            className="toolkit-button toolkit-secondary"
+            className="toolkit-button feature-secondary"
             onClick={saveAmount}
             disabled={!saved || saved.unavailable || saving || value === null || value <= 0 || isSaved}
           >
             <BookmarkPlus size={16} aria-hidden="true" />
             {isSaved ? t("Đã lưu số tiền") : t("Lưu số tiền")}
-          </button>
+          </button>}
         </div>
         {error && <p className="toolkit-error" role="alert">{t(error)}</p>}
         {saved?.unavailable ? (
@@ -160,7 +193,7 @@ export default function CurrencyConverter({ online }) {
           <ul className="toolkit-saved-amounts">
             {amounts.map(({ amount }) => (
               <li key={amount}>
-                <button type="button" onClick={() => selectAmount(amount)} aria-pressed={value === amount}>
+                <button type="button" onClick={() => selectAmount(amount)} aria-pressed={!reversed && value === amount}>
                   {numberFormat.format(amount)} ₫
                 </button>
                 <button

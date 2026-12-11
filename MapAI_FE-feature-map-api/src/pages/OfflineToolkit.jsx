@@ -1,6 +1,6 @@
 import FeatureIntro, { FeatureStatus } from '../components/FeatureIntro'
 import { useI18n } from '../i18n/useI18n'
-import { CloudOff, ShieldPlus } from 'lucide-react'
+import { ShieldPlus } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
 import { useSyncExternalStore } from 'react'
 import { useNetworkStatus } from '../offline/network'
@@ -37,9 +37,9 @@ export default function OfflineToolkit() {
   return (
     <div className="toolkit-page mapai-feature">
       <div className="feature-content">
-        <FeatureIntro icon={ShieldPlus} title={t("Sổ tay khẩn cấp")} accent={t("& tiện ích du khách")}
+        <FeatureIntro icon={ShieldPlus} label={t("Hỗ trợ du khách")} title={t("Sổ tay khẩn cấp")} accent={t("& tiện ích du khách")}
           description={t("Gọi trợ giúp, lưu địa chỉ và quy đổi tiền khi mất Internet.")}
-          actions={<FeatureStatus icon={CloudOff}>{t(connectionLabel[connection])}</FeatureStatus>} />
+          status={<FeatureStatus tone={offline ? 'offline' : 'online'}>{t(connectionLabel[connection])}</FeatureStatus>} />
 
         <div className="toolkit-grid">
           <EmergencyDialGrid />

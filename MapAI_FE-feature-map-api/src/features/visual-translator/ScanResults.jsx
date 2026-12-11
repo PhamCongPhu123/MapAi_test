@@ -2,8 +2,13 @@ import { useI18n } from '../../i18n/useI18n'
 import { BadgeInfo, ScanText, Square, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { SPEECH_LANGUAGES, speakTranslation } from './speech'
+import { INITIAL_RATES } from '../offline-toolkit/storage'
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', currencyDisplay: 'code' })
+const previewEntries = {
+  menu: { original: 'Mì Quảng gà', vietnamese: 'Mì Quảng gà', english: 'Quang-style noodles with chicken', priceLabel: '45.000 ₫', priceVnd: 45000 },
+  sign: { original: 'Cầu Rồng · 300 m', vietnamese: 'Cầu Rồng · 300 m', english: 'Dragon Bridge · 300 m' },
+}
 
 function SpeechButton({ language, active, onClick }) {
   const { t } = useI18n()
@@ -64,7 +69,7 @@ function ResultCard({ entry, usdRate, playing, onSpeak, speechError }) {
   )
 }
 
-export default function ScanResults({ scan, online }) {
+export default function ScanResults({ scan, online, previewMode }) {
   const { t, locale } = useI18n()
   const rateDate = new Intl.DateTimeFormat(locale, { dateStyle: "short", timeZone: "UTC" })
   const [playing, setPlaying] = useState(null)
@@ -101,18 +106,28 @@ export default function ScanResults({ scan, online }) {
     }
   }
 
-  if (!scan) return (
-    <section className="vt-results vt-empty" aria-labelledby="vt-results-title">
-      <span className="vt-empty-icon"><ScanText size={28} aria-hidden="true" /></span>
-      <h2 id="vt-results-title">{t("Bản dịch")}</h2>
-      <p>{online ? t("Chụp hoặc chọn ảnh để xem bản dịch song ngữ tại đây.") : t("Mở lịch sử để xem lại bản dịch đã lưu.")}</p>
-    </section>
-  )
+  if (!scan) {
+    const entry = previewEntries[previewMode]
+    return (
+      <section className="feature-panel vt-results vt-preview" aria-labelledby="vt-results-title">
+        <div className="vt-results-header">
+          <div>
+            <h2 id="vt-results-title">{t("Bản dịch")}</h2>
+            <p>{online ? t("Chụp, kéo thả hoặc chọn ảnh mẫu để dịch.") : t("Mở lịch sử để xem lại bản dịch đã lưu.")}</p>
+          </div>
+          <ScanText size={23} aria-hidden="true" />
+        </div>
+        <p className="vt-preview-label">{t("Ví dụ minh họa")}</p>
+        <ResultCard entry={entry} usdRate={INITIAL_RATES.rates.USD} playing={playing?.language}
+          speechError={speechError} onSpeak={(language, text) => void play(0, language, text)} />
+      </section>
+    )
+  }
 
   const hasConvertedPrices = scan.usdRate && scan.entries.some(item => item.priceVnd)
   const count = scan.entries.length
   return (
-    <section className="vt-results" aria-labelledby="vt-results-title">
+    <section className="feature-panel vt-results" aria-labelledby="vt-results-title">
       <div className="vt-results-header">
         <div>
           <h2 id="vt-results-title" tabIndex="-1">{t(scan.mode === "menu" ? "Bản dịch thực đơn" : "Bản dịch biển báo")}</h2>

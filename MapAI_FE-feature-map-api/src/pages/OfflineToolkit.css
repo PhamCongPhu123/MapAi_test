@@ -1,15 +1,10 @@
 .toolkit-page {
-  --sos-danger-bg: #dc2626;
-  --sos-danger-surface: #421f2d;
+  --sos-danger-surface: var(--semantic-danger-bg);
   --sos-tourist-support: #9fd9fd;
-  --currency-card-bg: var(--feature-raised);
   --sos-button-height: 56px;
   --toolkit-ink: var(--feature-text);
   --toolkit-muted: var(--feature-muted);
   --toolkit-line: var(--feature-border);
-  --toolkit-blue: #1d4ed8;
-
-
   color: var(--toolkit-ink);
 }
 
@@ -31,15 +26,6 @@
 .toolkit-emergency { grid-area: emergency; }
 .toolkit-stay { grid-area: stay; }
 .toolkit-currency { grid-area: currency; }
-
-.toolkit-panel {
-  min-width: 0;
-  padding: clamp(15px, 3vw, 23px);
-  background: var(--feature-surface);
-  border: 1px solid var(--toolkit-line);
-  border-radius: 20px;
-  box-shadow: 0 12px 28px rgb(0 0 0 / 17%);
-}
 
 .toolkit-section-header {
   display: flex;
@@ -71,7 +57,7 @@
   place-items: center;
   border-radius: 12px;
   background: var(--feature-blue-fill);
-  color: #1e40af;
+  color: var(--feature-blue);
 }
 
 .toolkit-icon-danger {
@@ -92,17 +78,17 @@
   flex-direction: column;
   align-items: flex-start;
   padding: 11px;
-  border: 1px solid #f6c8c8;
+  border: 1px solid var(--semantic-danger-border);
   border-radius: 14px;
   background: var(--sos-danger-surface);
-  color: #fecdd3;
+  color: var(--feature-text);
   text-decoration: none;
 }
 
 .toolkit-contact:hover,
 .toolkit-contact:active {
-  background: #572536;
-  border-color: var(--sos-danger-bg);
+  background: rgb(239 68 68 / 14%);
+  border-color: rgb(239 68 68 / 60%);
 }
 
 .toolkit-contact-top {
@@ -112,10 +98,11 @@
   gap: 4px;
   width: 100%;
   margin-bottom: 8px;
+  color: #fda4af;
 }
 
 .toolkit-contact strong {
-  font-size: 1.375rem;
+  font-size: clamp(1.4rem, 4vw, 1.85rem);
   font-weight: 820;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
@@ -130,9 +117,11 @@
 
 .toolkit-contact-tourist {
   color: var(--sos-tourist-support);
-  background: #172d4a;
-  border-color: #3b6898;
+  background: rgb(29 99 255 / 8%);
+  border-color: rgb(96 165 250 / 28%);
 }
+
+.toolkit-contact-tourist .toolkit-contact-top { color: var(--sos-tourist-support); }
 
 .toolkit-contact-tourist strong {
   font-size: clamp(0.89rem, 3.65vw, 1.15rem);
@@ -178,26 +167,6 @@
 .toolkit-button:disabled {
   cursor: default;
   opacity: 0.63;
-}
-
-.toolkit-primary {
-  background: var(--toolkit-blue);
-  color: #fff;
-}
-
-.toolkit-primary:hover:not(:disabled) {
-  background: #1e40af;
-}
-
-.toolkit-secondary {
-  background: var(--feature-control);
-  color: var(--feature-text);
-  border-color: var(--feature-border);
-}
-
-.toolkit-secondary:hover:not(:disabled) {
-  background: var(--feature-hover);
-  border-color: var(--feature-outline);
 }
 
 .toolkit-delete {
@@ -252,9 +221,9 @@
   min-height: 44px;
   width: 100%;
   padding: 9px 11px;
-  border: 1px solid #aebfd4;
+  border: 1px solid var(--feature-outline);
   border-radius: 10px;
-  background: var(--feature-raised);
+  background: var(--surface-input);
   color: var(--toolkit-ink);
   font-size: 1rem;
 }
@@ -269,8 +238,18 @@
   padding: 14px;
   border-radius: 14px;
   border: 1px solid var(--toolkit-line);
-  background: var(--currency-card-bg);
+  background: var(--surface-card);
 }
+
+.toolkit-conversion-direction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
+}
+
+.toolkit-swap { flex-shrink: 0; }
 
 .toolkit-amount-field {
   position: relative;
@@ -307,7 +286,7 @@
 
 .toolkit-chip,
 .toolkit-saved-amounts li {
-  border: 1px solid #c7d6ec;
+  border: 1px solid var(--border-subtle);
   border-radius: 9px;
   background: var(--feature-control);
   color: var(--feature-text);
@@ -316,8 +295,7 @@
 }
 
 .toolkit-chip {
-  min-height: 44px;
-  padding-inline: 8px;
+  padding-inline: 5px;
 }
 
 .toolkit-chip[aria-pressed="true"],
@@ -338,25 +316,17 @@
 }
 
 .toolkit-currencies button {
-  min-height: 44px;
-  border: 1px solid #ccd7e6;
-  border-radius: 8px;
-  background: var(--feature-control);
-  color: var(--feature-text);
-  font-size: 0.8rem;
-  font-weight: 740;
-}
-
-.toolkit-currencies button[aria-pressed="true"] {
-  border-color: var(--toolkit-blue);
-  background: var(--toolkit-blue);
-  color: #fff;
+  padding: 0.2rem;
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .toolkit-conversion {
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--feature-blue-fill);
+  padding: 1rem;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #0b1632, #16112d) padding-box,
+    linear-gradient(110deg, #3b82f6, #8b5cf6) border-box;
   color: var(--feature-text);
 }
 
@@ -369,7 +339,7 @@
 .toolkit-conversion output {
   display: block;
   margin-top: 2px;
-  font-size: clamp(1.4rem, 4vw, 1.88rem);
+  font-size: clamp(1.75rem, 5vw, 2.65rem);
   line-height: 1.2;
   font-weight: 810;
   font-variant-numeric: tabular-nums;
@@ -410,8 +380,7 @@
 }
 
 .toolkit-saved-amounts li button {
-  min-height: 44px;
-  padding-inline: 8px;
+  padding-inline: 5px;
 }
 
 .toolkit-saved-amounts .toolkit-remove-amount {

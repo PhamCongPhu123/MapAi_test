@@ -20,7 +20,7 @@ export default function TripTimeline({ plan, graphReady, onRoute }) {
               aria-pressed={day === index} onClick={() => setDay(index)}>{t("Ngày {number}", { number: index + 1 })}</button>
           ))}
         </div>
-        <button className="planner-button planner-secondary" type="button" disabled={!graphReady}
+        <button className="planner-button feature-secondary" type="button" disabled={!graphReady}
           onClick={() => onRoute(stops.map(stop => stop.place))}>
           <Map size={16} aria-hidden="true" /> {t("Lộ trình ngày")} </button>
       </div>
@@ -58,7 +58,7 @@ export default function TripTimeline({ plan, graphReady, onRoute }) {
                 <p className="planner-reason">{stop.reason}</p>
                 <div className="planner-stop-actions">
                   <span>{t("{minutes} phút · {cost}/người", { minutes: stop.minutes, cost: formatDong(stop.costVnd) })}</span>
-                  <button className="planner-button planner-secondary" type="button" disabled={!graphReady}
+                  <button className="planner-button feature-secondary" type="button" disabled={!graphReady}
                     onClick={() => onRoute(index === 0 ? [stop.place] : [stops[index - 1].place, stop.place])}>
                     <Footprints size={16} aria-hidden="true" />
                     {index === 0 ? t("Từ vị trí của tôi") : t("Chỉ đường chặng này")}

@@ -73,7 +73,7 @@ export default function DriverShowCard({ stay }) {
 
   return (
     <>
-      <button ref={triggerRef} type="button" className="toolkit-button toolkit-primary" onClick={show}>
+      <button ref={triggerRef} type="button" className="toolkit-button feature-primary" onClick={show}>
         <Maximize2 size={18} aria-hidden="true" /> {t('Phóng to toàn màn hình')}
       </button>
       <dialog
@@ -92,7 +92,7 @@ export default function DriverShowCard({ stay }) {
         }}
       >
         <div className="toolkit-driver-inner">
-          <button ref={closeRef} type="button" className="toolkit-button toolkit-secondary toolkit-driver-close" onClick={close}>
+          <button ref={closeRef} type="button" className="toolkit-button feature-secondary toolkit-driver-close" onClick={close}>
             <X size={20} aria-hidden="true" /> {t('Đóng')}
           </button>
           <div className="toolkit-driver-address">
