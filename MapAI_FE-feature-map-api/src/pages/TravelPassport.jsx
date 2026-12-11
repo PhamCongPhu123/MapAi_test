@@ -1,4 +1,4 @@
-import FeatureHeader from '../components/FeatureHeader'
+import FeatureIntro, { FeatureStatus } from '../components/FeatureIntro'
 import { useI18n } from '../i18n/useI18n'
 import { BookOpen, Cloud, CloudDownload, CloudOff, Navigation, X } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -20,16 +20,15 @@ import './TravelPassport.css'
 
 const empty = []
 
-function PassportCover({ total, visited, pending, unavailable }) {
+function PassportIntro({ total, visited, pending, unavailable, online }) {
   const { t } = useI18n()
   const percent = total ? Math.round(visited * 100 / total) : 0
   const title = percent >= 75 && visited > 0 ? t("Thổ địa Đà Thành") : visited >= 3 ? t("Người yêu Đà Nẵng") : t("Khách phương xa")
   const remain = pending - unavailable
   return (
-    <section className="passport-cover" aria-labelledby="passport-title">
-      <BookOpen className="passport-cover-mark" size={196} strokeWidth={0.8} aria-hidden="true" />
-      <div className="passport-cover-inner">
-        <h1 id="passport-title">{t("Hộ chiếu khám phá")}<br /><span>{t("Đà Nẵng")}</span></h1>
+    <FeatureIntro icon={BookOpen} title={t("Hộ chiếu khám phá")} accent={t("Đà Nẵng")}
+      actions={<FeatureStatus icon={online ? Cloud : CloudOff}>{online ? t("Có kết nối") : t("Đang ngoại tuyến")}</FeatureStatus>}>
+      <div className="passport-summary">
         <p className="passport-rank"><BookOpen size={17} aria-hidden="true" /> {title}</p>
         <div className="passport-progress">
           <div><strong>{t("{visited}/{total} điểm đến", { visited, total })}</strong><span>{percent}%</span></div>
@@ -42,7 +41,7 @@ function PassportCover({ total, visited, pending, unavailable }) {
           </span>
         ) : null}
       </div>
-    </section>
+    </FeatureIntro>
   )
 }
 
@@ -162,7 +161,7 @@ function PassportContent({ ownerId, online, authLoading }) {
 
   return (
     <>
-      <PassportCover visited={progress} total={places.length} pending={pending} unavailable={unavailable} />
+      <PassportIntro visited={progress} total={places.length} pending={pending} unavailable={unavailable} online={online} />
       {local?.storageError && <p className="passport-error" role="alert">{t(local.storageError)}</p>}
       <PassportCheckIn online={online} ownerId={ownerId} authLoading={authLoading} catalog={catalog}
         catalogBusy={catalogBusy} catalogError={catalogError} onDownload={() => void downloadCatalog()} fix={fix}
@@ -187,19 +186,16 @@ function PassportContent({ ownerId, online, authLoading }) {
 }
 
 export default function TravelPassport() {
-  const { t } = useI18n()
   const { offline } = useNetworkStatus()
   const online = hasCloudApi && !offline
   const ownerId = useLocalAccountId()
   const { isLoading } = useAuth()
-  const ConnectionIcon = online ? Cloud : CloudOff
 
   return (
     <div className="passport-page mapai-feature">
-      <FeatureHeader status={online ? t("Có kết nối") : t("Đang ngoại tuyến")} icon={ConnectionIcon} />
-      <main className="passport-main">
+      <div className="feature-content">
         <PassportContent key={ownerId ?? 'guest'} ownerId={ownerId} online={online} authLoading={isLoading} />
-      </main>
+      </div>
     </div>
   )
 }

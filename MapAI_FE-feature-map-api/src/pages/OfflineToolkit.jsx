@@ -1,4 +1,4 @@
-import FeatureHeader from '../components/FeatureHeader'
+import FeatureIntro, { FeatureStatus } from '../components/FeatureIntro'
 import { useI18n } from '../i18n/useI18n'
 import { CloudOff, ShieldPlus } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
@@ -36,23 +36,17 @@ export default function OfflineToolkit() {
 
   return (
     <div className="toolkit-page mapai-feature">
-      <FeatureHeader status={t(connectionLabel[connection])} icon={CloudOff} />
-
-      <main className="toolkit-main">
-        <div className="toolkit-intro">
-          <span className="toolkit-intro-icon"><ShieldPlus size={30} aria-hidden="true" /></span>
-          <div>
-            <h1>{t("Sổ tay khẩn cấp")} <span>{t("& tiện ích du khách")}</span></h1>
-            <p>{t("Gọi trợ giúp, lưu địa chỉ và quy đổi tiền khi mất Internet.")}</p>
-          </div>
-        </div>
+      <div className="feature-content">
+        <FeatureIntro icon={ShieldPlus} title={t("Sổ tay khẩn cấp")} accent={t("& tiện ích du khách")}
+          description={t("Gọi trợ giúp, lưu địa chỉ và quy đổi tiền khi mất Internet.")}
+          actions={<FeatureStatus icon={CloudOff}>{t(connectionLabel[connection])}</FeatureStatus>} />
 
         <div className="toolkit-grid">
           <EmergencyDialGrid />
           <StayCard />
           <CurrencyConverter online={connection !== 'offline'} />
         </div>
-      </main>
+      </div>
     </div>
   )
 }

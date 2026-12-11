@@ -1,4 +1,4 @@
-import FeatureHeader from '../components/FeatureHeader'
+import FeatureIntro, { FeatureStatus } from '../components/FeatureIntro'
 import { useI18n } from '../i18n/useI18n'
 import { CameraSource } from '@capacitor/camera'
 import { Capacitor } from '@capacitor/core'
@@ -161,17 +161,17 @@ export default function VisualTranslator() {
 
   return (
     <div className="vt-page mapai-feature">
-      <FeatureHeader status={t("Việt – Anh")} icon={Languages} live={false} />
-      <main className="vt-main">
-        <div className="vt-heading">
-          <div>
-            <h1>{t("Quét dịch thực đơn")} <span>{t("& biển báo")}</span></h1>
-            <p>{t("Đọc thực đơn và biển báo ở Đà Nẵng bằng tiếng Việt và tiếng Anh.")}</p>
-          </div>
-          <button type="button" className="vt-button vt-history-button" onClick={() => setHistoryOpen(true)}>
-            <Clock3 size={19} aria-hidden="true" />{t("Lịch sử đã quét")} {history?.scans.length > 0 && <span className="vt-count">{history.scans.length}</span>}
-          </button>
-        </div>
+      <div className="feature-content">
+        <FeatureIntro icon={ScanText} title={t("Quét dịch thực đơn")} accent={t("& biển báo")}
+          description={t("Đọc thực đơn và biển báo ở Đà Nẵng bằng tiếng Việt và tiếng Anh.")}
+          actions={
+            <>
+              <FeatureStatus icon={Languages} live={false}>{t("Việt – Anh")}</FeatureStatus>
+              <button type="button" className="vt-button vt-history-button" onClick={() => setHistoryOpen(true)}>
+                <Clock3 size={19} aria-hidden="true" />{t("Lịch sử đã quét")} {history?.scans.length > 0 && <span className="vt-count">{history.scans.length}</span>}
+              </button>
+            </>
+          } />
 
         <div className="vt-layout">
           <section className="vt-panel" aria-label={t("Ảnh cần dịch")}>
@@ -236,7 +236,7 @@ export default function VisualTranslator() {
             <ScanResults key={scan?.id ?? scan?.savedAt ?? 'empty'} scan={scan} online={online} />
           </div>
         </div>
-      </main>
+      </div>
       {historyOpen && <ScanHistory history={history} onSelect={openSavedScan} onClose={() => setHistoryOpen(false)} />}
       {cameraOpen && online && (
         <WebScanCamera onClose={() => setCameraOpen(false)} onCapture={(captured) => {

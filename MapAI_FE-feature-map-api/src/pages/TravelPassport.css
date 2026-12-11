@@ -4,63 +4,27 @@
   --passport-line: var(--feature-border);
   --passport-teal: #2459b9;
   --passport-gold: var(--feature-amber-text);
-  min-height: 100vh;
-  min-height: 100dvh;
   color: var(--passport-ink);
 }
 
-.passport-main { width: min(100%, 1120px); margin-inline: auto; padding-inline: clamp(13px, 4vw, 34px); padding-block: clamp(15px, 3.5vw, 34px) 42px; }
-
-.passport-cover {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: clamp(19px, 5vw, 43px);
-  border: 1px solid #516075;
-  border-radius: 20px;
-  background: linear-gradient(125deg, #12213d, #1d3458);
-  color: #fff6e7;
+.passport-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
 }
-
-.passport-cover::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: repeating-linear-gradient(125deg, transparent 0 13px, #8296a510 14px 15px);
-  content: '';
-}
-
-.passport-cover-mark {
-  position: absolute;
-  z-index: -1;
-  top: 6%;
-  right: -22px;
-  color: #ffdf9860;
-  transform: rotate(-18deg);
-}
-
-.passport-cover h1 {
-  color: #fff9ed;
-  font-size: clamp(1.75rem, 5vw, 3.35rem);
-  font-weight: 820;
-  line-height: 1.06;
-  letter-spacing: -0.045em;
-}
-
-.passport-cover h1 span { color: #ffd586; }
 
 .passport-rank,
 .passport-pending {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  margin-top: 11px;
-  color: #f7ce88;
+  color: var(--feature-amber-text);
   font-size: 0.88rem;
   font-weight: 660;
 }
 
-.passport-progress { width: min(100%, 460px); margin-top: clamp(16px, 3vw, 24px); }
+.passport-progress { flex: 1 1 14rem; max-width: 28rem; min-width: 0; }
 .passport-progress > div { display: flex; align-items: center; justify-content: space-between; gap: 7px; font-size: 0.88rem; }
 
 .passport-progress progress {
@@ -85,7 +49,7 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  margin-block: clamp(13px, 3vw, 20px);
+  margin-bottom: clamp(13px, 3vw, 20px);
   padding: clamp(12px, 3vw, 18px);
   border: 1px solid var(--feature-border);
   border-radius: 15px;
@@ -299,7 +263,6 @@
 
 @media (min-width: 53rem) {
   .passport-collections { grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.35fr); }
-  .passport-cover-mark { right: 9%; width: 230px; height: 230px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

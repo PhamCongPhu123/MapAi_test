@@ -1,6 +1,6 @@
-import FeatureHeader from '../components/FeatureHeader'
+import FeatureIntro, { FeatureStatus } from '../components/FeatureIntro'
 import { useI18n } from '../i18n/useI18n'
-import { CalendarCheck, Cloud, CloudOff, Download, MapPinned, Pencil, Trash2 } from 'lucide-react'
+import { CalendarCheck, CalendarDays, Cloud, CloudOff, Download, MapPinned, Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useAuth } from '../hooks/useAuth'
@@ -212,15 +212,10 @@ export default function TripPlanner() {
 
   return (
     <div className="planner-page mapai-feature">
-      <FeatureHeader status={online ? t("Có kết nối") : t("Đang ngoại tuyến")} icon={online ? Cloud : CloudOff} />
-      <main className="planner-main">
-        <div className="planner-hero">
-          <MapPinned size={31} aria-hidden="true" />
-          <div>
-            <h1>{t("Lập lịch trình du lịch")} <span>{t("thông minh")}</span></h1>
-            <p>{t("Khám phá Đà Nẵng theo từng ngày và tải đường đi bộ để dùng khi mất mạng.")}</p>
-          </div>
-        </div>
+      <div className="feature-content">
+        <FeatureIntro icon={CalendarDays} title={t("Lập lịch trình du lịch")} accent={t("thông minh")}
+          description={t("Khám phá Đà Nẵng theo từng ngày và tải đường đi bộ để dùng khi mất mạng.")}
+          actions={<FeatureStatus icon={online ? Cloud : CloudOff}>{online ? t("Có kết nối") : t("Đang ngoại tuyến")}</FeatureStatus>} />
         <div className="planner-layout">
           <aside className="planner-sidebar">
             <TripPreferenceForm online={online} signedIn={signedIn} generating={generating}
@@ -267,7 +262,7 @@ export default function TripPlanner() {
         {route?.ownerId === ownerId && graph && (
           <TripRouteDialog graph={graph} route={route} onClose={() => setRoute(null)} />
         )}
-      </main>
+      </div>
     </div>
   )
 }

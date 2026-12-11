@@ -1,6 +1,6 @@
 import LanguageSwitcher from './LanguageSwitcher'
 import { useI18n } from '../i18n/useI18n'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../hooks/useAuth';
 import { OFFLINE_TOOLKIT_PATH } from '../features/offline-toolkit/config'
@@ -31,6 +31,7 @@ import { useState } from 'react'
 const Header = () => {
   const { t } = useI18n()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const { user, logout } = useAuth()
   const [showUserMenu, setShowUserMenu] = useState(false)
   const [showNav, setShowNav] = useState(false)
@@ -55,9 +56,10 @@ const Header = () => {
     >
       {/* Left: Logo & Brand */}
       <div className="flex items-center gap-5">
-        <div 
+        <Link
+          to="/" aria-label={t("Về trang chủ MapAI")}
           className="flex items-center gap-2.5 cursor-pointer group/logo" 
-          onClick={() => navigate("/")}
+          onClick={() => setShowNav(false)}
         >
           <motion.div 
             whileHover={{ scale: 1.05, rotate: 5 }}
@@ -65,16 +67,16 @@ const Header = () => {
           >
             <Map className="text-white w-5 h-5" />
           </motion.div>
-          <div className="hidden min-[360px]:flex flex-col">
+          <div className="hidden min-[390px]:flex flex-col">
             <div className="flex items-center gap-1.5">
-              <span className="text-lg font-black tracking-tighter text-white group-hover/logo:text-blue-400 transition-colors">
+              <span className="text-sm sm:text-lg font-black tracking-tighter text-white group-hover/logo:text-blue-400 transition-colors">
                 MapAI
               </span>
-              <span className="px-1.5 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/20 text-[7px] font-black text-blue-400 uppercase tracking-widest">Beta</span>
+              <span className="hidden sm:inline px-1.5 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/20 text-[7px] font-black text-blue-400 uppercase tracking-widest">Beta</span>
             </div>
-            <span className="text-[7px] font-black text-slate-500 uppercase tracking-[0.2em] -mt-0.5">{t("Dẫn đường thông minh")}</span>
+            <span className="hidden sm:inline text-[7px] font-black text-slate-500 uppercase tracking-[0.2em] -mt-0.5">{t("Dẫn đường thông minh")}</span>
           </div>
-        </div>
+        </Link>
 
         {/* Desktop Nav */}
         <nav aria-label={t("Điều hướng chính")} className="hidden xl:flex items-center gap-4">
@@ -86,6 +88,7 @@ const Header = () => {
           ].map((item) => (
             <button 
               key={item.path}
+              aria-current={pathname === item.path ? 'page' : undefined}
               onClick={() => {
                 if (item.path.startsWith('/#')) {
                   const id = item.path.split('#')[1];
@@ -103,7 +106,7 @@ const Header = () => {
                   navigate(item.path);
                 }
               }}
-              className="flex items-center gap-2 text-[12px] font-bold text-slate-400 hover:text-white transition-all group cursor-pointer bg-transparent border-none outline-none"
+              className="flex items-center gap-2 text-[12px] font-bold text-slate-400 aria-[current=page]:text-blue-300 hover:text-white transition-all group cursor-pointer bg-transparent border-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-300"
             >
               <item.icon size={14} className="group-hover:text-blue-500 transition-colors" />
               {item.name}
@@ -115,28 +118,30 @@ const Header = () => {
 
       {/* Right: Actions */}
       <div className="flex items-center gap-1 sm:gap-2">
-        <Link to={TRAVEL_PASSPORT_PATH} aria-label={t("Mở hộ chiếu khám phá")} title={t("Hộ chiếu")}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-amber-300/40 bg-amber-500/15 px-2 sm:px-2.5 text-[12px] font-bold text-amber-100 transition-colors hover:bg-amber-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
+        <NavLink to={TRAVEL_PASSPORT_PATH} onClick={() => setShowNav(false)} aria-label={t("Mở hộ chiếu khám phá")} title={t("Hộ chiếu")}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-amber-300/40 bg-amber-500/15 px-2 sm:px-2.5 text-[12px] font-bold text-amber-100 transition-colors hover:bg-amber-500/30 aria-[current=page]:border-amber-300 aria-[current=page]:bg-amber-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
           <BookOpen size={18} aria-hidden="true" />
-          <span className="hidden 2xl:inline">{t("Hộ chiếu")}</span>
-        </Link>
-        <Link
+          <span className="hidden xl:inline">{t("Hộ chiếu")}</span>
+        </NavLink>
+        <NavLink
           to={VISUAL_TRANSLATOR_PATH}
+          onClick={() => setShowNav(false)}
           aria-label={t("Quét dịch thực đơn và biển báo")}
           title={t("Quét dịch")}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-indigo-300/40 bg-indigo-500/15 px-2 sm:px-2.5 text-[12px] font-bold text-indigo-100 transition-colors hover:bg-indigo-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-200"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-indigo-300/40 bg-indigo-500/15 px-2 sm:px-2.5 text-[12px] font-bold text-indigo-100 transition-colors hover:bg-indigo-500/30 aria-[current=page]:border-indigo-300 aria-[current=page]:bg-indigo-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-200"
         >
           <ScanText size={18} aria-hidden="true" />
           <span className="hidden xl:inline">{t("Quét dịch")}</span>
-        </Link>
-        <Link
+        </NavLink>
+        <NavLink
           to={OFFLINE_TOOLKIT_PATH}
+          onClick={() => setShowNav(false)}
           aria-label={t("Mở sổ tay khẩn cấp")}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-red-400/45 bg-red-500/15 px-2 sm:px-2.5 text-[12px] font-bold text-red-100 transition-colors hover:bg-red-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-200"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-red-400/45 bg-red-500/15 px-2 sm:px-2.5 text-[12px] font-bold text-red-100 transition-colors hover:bg-red-500/30 aria-[current=page]:border-red-400 aria-[current=page]:bg-red-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-200"
         >
           <ShieldPlus size={17} aria-hidden="true" />
           <span className="hidden sm:inline">SOS</span>
-        </Link>
+        </NavLink>
         <div className="hidden min-[1440px]:flex items-center gap-2 border-r border-white/5 pr-5">
           <button aria-label={t("Tìm kiếm")} className="w-8 h-8 rounded-lg hover:bg-white/5 flex items-center justify-center text-slate-400 hover:text-white transition-all">
             <Search size={16} />
@@ -165,10 +170,10 @@ const Header = () => {
             </>
           ) : (
             <div className="relative">
-              <button 
+              <button
                 aria-label={t("Menu tài khoản")} aria-expanded={showUserMenu}
                 onClick={() => setShowUserMenu(!showUserMenu)}
-                className="flex items-center gap-3 pl-3 pr-1 py-1 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full transition-all group"
+                className="flex items-center gap-3 p-1 sm:pl-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full transition-all group"
               >
                 <div className="flex flex-col items-end hidden sm:flex">
                   <span className="text-[10px] font-black text-white leading-none">{user.fullName || user.name}</span>
@@ -234,9 +239,9 @@ const Header = () => {
             ["/explore", "Khám phá"], ["/map", "Bản đồ"], [TRIP_PLANNER_PATH, "Lịch trình"],
             ...(!user ? [["/login", "Đăng nhập"], ["/register", "Yêu cầu cấp quyền"]] : []),
           ].map(([path, label]) => (
-            <Link to={path} key={path} onClick={() => setShowNav(false)} className="rounded-lg px-3 py-2.5 text-sm text-slate-100 hover:bg-slate-800">
+            <NavLink to={path} key={path} onClick={() => setShowNav(false)} className="rounded-lg px-3 py-2.5 text-sm text-slate-100 hover:bg-slate-800 aria-[current=page]:bg-blue-500/15 aria-[current=page]:text-blue-200">
               {t(label)}
-            </Link>
+            </NavLink>
           ))}
         </nav>
       )}

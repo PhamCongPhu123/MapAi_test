@@ -58,16 +58,16 @@ function App() {
 
   return <>
     <Routes>
-      {travelRoutes.map(([path, loading, Page]) => (
-        <Route key={path} path={path} element={
-          <Suspense fallback={<p className="p-6" role="status">{t(loading)}</p>}>
-            <Page />
-          </Suspense>
-        } />
-      ))}
       {/* Các trang có Header và Footer */}
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
+        {travelRoutes.map(([path, loading, Page]) => (
+          <Route key={path} path={path} element={
+            <Suspense fallback={<p className="p-6 text-slate-300" role="status">{t(loading)}</p>}>
+              <Page />
+            </Suspense>
+          } />
+        ))}
         
         {/* Auth routes - redirect to home if already logged in */}
         <Route path="/login" element={user ? <Navigate to={getHomeRedirect()} replace /> : canUseGoogleWebLogin ? (
