@@ -53,8 +53,11 @@ function BasemapSelector({ value, providers, onSelect }) {
   </label>;
 }
 
-const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigating, setIsNavigating, onLocationFound, mapService, mode, localData }) => {
+const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigating, setIsNavigating, onLocationFound, mapService, mode, offlineResource, onOpenOfflineData }) => {
   const { t } = useI18n();
+  const { data: localData, status: packageStatus, progress: packageProgress, error: packageError, sync: installPackage } = offlineResource;
+  const needsOfflinePackage = mode === 'offline' && !localData;
+  const preparingPackage = packageStatus === 'loading' || packageStatus === 'installing';
   const { user } = useAuth();
   const { owner } = useSyncStatus();
   const session = useRef({ mode, localData });
@@ -509,8 +512,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
     currentMap.setStyle(offline && !binding ? { version: 8, sources: {}, layers: [
       { id: 'waiting-for-package', type: 'background', paint: { 'background-color': '#020617' } },
     ] } : openFreeMapStyle(binding), { diff: false });
-    if (offline && !binding) setMapWarning('Chưa có gói OpenFreeMap Đà Nẵng. Mở quản lý dữ liệu để cài gói.');
-    else setMapWarning(null);
+    setMapWarning(null);
   }, []);
 
   useEffect(() => {
@@ -773,8 +775,20 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
         )}
       </AnimatePresence>
       <MapStatusOverlays isLoaded={isLoaded} mapError={mapError} isDetailLoading={isDetailLoading} />
-      {(mapWarning || locationIssue) && <div className="map-notices absolute z-[70] rounded-2xl border border-white/20 bg-slate-950/95 p-4 text-sm text-white shadow-xl">
-        {mapWarning && <div role="alert" className="space-y-2"><p>{mapWarning}</p>
+      {(needsOfflinePackage || mapWarning || locationIssue) && <div className="map-notices absolute z-[70] rounded-2xl border border-white/20 bg-slate-950/95 p-4 text-sm text-white shadow-xl">
+        {needsOfflinePackage && <div className="space-y-2">
+          {preparingPackage ? <p role="status">
+            {packageStatus === 'loading' ? t('Đang kiểm tra gói Đà Nẵng…') : t('Đang cài gói Đà Nẵng · {percent}%', { percent: packageProgress })}
+          </p> : <>
+            <p role={packageError ? 'alert' : 'status'}>{packageError || t(offlineService.embedded
+              ? 'Cài gói Đà Nẵng có sẵn để xem bản đồ offline.'
+              : 'Kết nối mạng và tắt giả lập để tải gói Đà Nẵng.')}</p>
+            <button type="button" className="font-bold text-blue-300" onClick={offlineService.embedded ? installPackage : onOpenOfflineData}>
+              {t(offlineService.embedded ? 'Cài gói Đà Nẵng' : 'Mở Dữ liệu')}
+            </button>
+          </>}
+        </div>}
+        {!needsOfflinePackage && mapWarning && <div role="alert" className="space-y-2"><p>{mapWarning}</p>
           <BasemapSelector value={mapProvider?.id} providers={basemapProviders()} onSelect={id => basemap.current?.select(id)} />
           <button className="text-blue-300 font-bold" onClick={() => basemap.current?.reload()}>Thử tải lại bản đồ</button>
         </div>}
@@ -783,7 +797,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
       <div className="map-controls absolute bottom-10 right-10 z-20 flex flex-col gap-3 items-end">
         <NavigationControls map={map.current} onLocate={handleLocateUser} bearing={bearing} isUserLocating={isUserLocating} isLocating={isLocating} />
         <ViewToggle is3D={is3D} onToggle={() => handleToggleView()} />
-        {!mapWarning && <BasemapSelector value={mapProvider?.id} providers={basemapProviders()} onSelect={id => basemap.current?.select(id)} />}
+        {!needsOfflinePackage && !mapWarning && <BasemapSelector value={mapProvider?.id} providers={basemapProviders()} onSelect={id => basemap.current?.select(id)} />}
       </div>
       {isPickingOrigin && <div role="status" className="absolute top-48 left-4 z-[110] rounded-2xl border border-blue-400/30 bg-slate-950/95 p-4 text-sm text-white">
         Chạm bản đồ để chọn điểm xuất phát <button className="ml-3 text-blue-300" onClick={() => { originPicking.current = false; setIsPickingOrigin(false); setIsDirectionsMode(true); }}>{t("Hủy")}</button>

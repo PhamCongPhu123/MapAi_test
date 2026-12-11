@@ -1,0 +1,2 @@
+# The offline manifest verifies the exact bytes of these files.
+public/offline/** -text

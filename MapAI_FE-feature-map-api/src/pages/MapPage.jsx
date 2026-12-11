@@ -467,7 +467,7 @@ const MapPage = () => {
         )}
 
         <MapLibreView
-          mapService={service} mode={mode} localData={resource.data}
+          mapService={service} mode={mode} offlineResource={resource} onOpenOfflineData={() => setDataOpen(true)}
           mapRef={mapRef}
           isDirectionsMode={isDirectionsMode}
           setIsDirectionsMode={setIsDirectionsMode}
