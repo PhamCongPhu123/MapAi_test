@@ -11,7 +11,7 @@ COPY src/MapAI.Domain/MapAI.Domain.csproj MapAI.Domain/
 COPY src/MapAI.Common/MapAI.Common.csproj MapAI.Common/
 
 # Restore dependencies
-RUN dotnet restore
+RUN dotnet restore MapAI.API/MapAI.API.csproj
 
 # Copy the remaining source code
 COPY src/ .
