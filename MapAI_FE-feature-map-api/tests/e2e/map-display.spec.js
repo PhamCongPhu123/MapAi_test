@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import GeoJSONVT from 'geojson-vt';
+import vtpbf from 'vt-pbf';
 import { mockStreetTiles } from './helpers/basemap.js';
 
 const centerPlace = { id: 'center-cafe', title: 'Cafe kiểm thử', latitude: 16.06, longitude: 108.22,
@@ -14,6 +16,45 @@ test.beforeEach(async ({ page }) => {
         ? [centerPlace, { id: 'bridge', title: 'Cầu Rồng', latitude: 16.0612, longitude: 108.2275 },
           { id: 'invalid', title: 'Invalid', latitude: 108, longitude: 16 }] : [] });
   });
+});
+
+test('an online OpenStreetMap basemap point opens details without a MapAI record', async ({ page }) => {
+  const name = 'Cà phê bản đồ mở';
+  const address = '12 Bạch Đằng';
+  const longitude = 108.22065;
+  const latitude = 16.06;
+  const poi = new GeoJSONVT({ type: 'Feature', geometry: { type: 'Point', coordinates: [longitude, latitude] },
+    properties: { name, class: 'cafe', rank: 1, 'addr:full': address } });
+  await page.route('**/planet/fixture/**/*.pbf', route => {
+    const [z, x, y] = new URL(route.request().url()).pathname.match(/\/(\d+)\/(\d+)\/(\d+)\.pbf$/).slice(1).map(Number);
+    const tile = poi.getTile(z, x, y);
+    return route.fulfill({ headers: { 'access-control-allow-origin': '*' }, contentType: 'application/x-protobuf',
+      body: Buffer.from(tile ? vtpbf.fromGeojsonVt({ poi: tile }) : []) });
+  });
+  await page.route('**/api/v1/location', route => route.fulfill({ json: [] }));
+  const lookups = [];
+  await page.route('**/api/v1/location/search?*', route => {
+    lookups.push(route.request().url());
+    return route.fulfill({ status: 404, json: {} });
+  });
+  await page.goto('/map');
+  await expect(page.getByRole('region', { name: 'Bản đồ OpenFreeMap' })).toHaveAttribute('aria-busy', 'false');
+  const canvas = page.locator('.maplibregl-canvas');
+  const popup = page.locator('.maplibregl-popup-content');
+  await expect(async () => {
+    const { width, height } = await canvas.boundingBox();
+    const offset = (longitude - 108.22) / 360 * 512 * 2 ** 15;
+    await canvas.click({ position: { x: width / 2 + offset, y: height / 2 } });
+    await expect(popup.getByText(name, { exact: true })).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 12000 });
+  await popup.getByRole('button', { name: 'Chi tiết', exact: true }).click();
+  const detail = page.locator('.place-detail-card');
+  await expect(detail.getByRole('heading', { name, exact: true })).toBeVisible();
+  await expect(detail.getByText(address, { exact: true })).toBeVisible();
+  await expect(detail.getByText('© OpenStreetMap contributors · ODbL 1.0')).toBeVisible();
+  await detail.getByRole('button', { name: 'Dẫn đường', exact: true }).click();
+  await expect(page.getByPlaceholder('Chọn điểm đến...')).toHaveValue(name);
+  expect(lookups).toEqual([]);
 });
 
 test('keyless map loads street tiles and preserves longitude/latitude when selecting the map center', async ({ page }) => {
@@ -107,8 +148,8 @@ test('retrying the same OpenFreeMap style keeps the selected route, its markers 
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/map');
   await expect(page.getByRole('combobox', { name: 'Nguồn bản đồ' })).toHaveValue('openfreemap');
-  await page.waitForFunction(() => Boolean(window.startDirectionsFromPopup));
-  await page.evaluate(() => window.startDirectionsFromPopup('Điểm đến thử', 108.221, 16.061));
+  await page.waitForFunction(() => Boolean(window.startUnifiedDirections));
+  await page.evaluate(() => window.startUnifiedDirections({ name: 'Điểm đến thử', lng: 108.221, lat: 16.061 }));
   await expect.poll(() => requests).toBe(1);
   await expect(page.locator('.maplibregl-marker')).toHaveCount(2);
   await page.getByRole('combobox', { name: 'Nguồn bản đồ' }).selectOption('openfreemap');

@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Star, MapPin, Phone, Globe, Clock, Image as ImageIcon, ExternalLink, ChevronLeft, ChevronRight, MessageSquare } from 'lucide-react';
 import { SourceBadge, PlaceAvatar } from '../places/presentation/SourceBadge';
+import { osmIdentity } from '../places/application/unifiedPlace';
 import LocationReviews from './Community/LocationReviews';
 import { useSyncStatus } from '../sync/presentation/useSyncStatus';
 import FavoriteToggleButton from '../sync/presentation/FavoriteToggleButton';
@@ -13,6 +14,8 @@ const PlaceDetailPanel = ({ place, onClose, onStartDirections, mode = 'online' }
   const { owner } = useSyncStatus();
   const reviewsRef = React.useRef(null);
   const isOsm = place.sourceType === 'openstreetmap';
+  const canReview = !isOsm || Boolean(place.mapaiId || osmIdentity(place));
+  const showCoordinates = isOsm && !place.address && Number.isFinite(place.lat) && Number.isFinite(place.lng);
   const [localPhoto, setLocalPhoto] = useState(null);
   useEffect(() => {
     if (!place.image || !place.localId) return;
@@ -166,17 +169,17 @@ const PlaceDetailPanel = ({ place, onClose, onStartDirections, mode = 'online' }
             <div className="flex items-center gap-4 p-4 bg-white/[0.02] border border-white/5 rounded-2xl hover:bg-white/[0.04] transition-all cursor-pointer group">
               <div className="p-2 bg-blue-500/10 rounded-lg text-blue-400 group-hover:scale-110 transition-transform"><MapPin size={18} /></div>
               <div className="flex-1 min-w-0">
-                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest mb-0.5">{t("Địa chỉ")}</p>
-                <p className="text-[10px] font-bold text-white truncate">{place.address}</p>
+                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest mb-0.5">{t(showCoordinates ? "Tọa độ" : "Địa chỉ")}</p>
+                <p className="text-[10px] font-bold text-white truncate">{showCoordinates ? `${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}` : place.address}</p>
               </div>
             </div>
 
             <p className="text-xs text-slate-400">{isOsm ? '© OpenStreetMap contributors · ODbL 1.0' : place.localId ? 'Địa điểm trong gói Đà Nẵng đã tải.' : place.isUserContribution ? 'Địa điểm do cộng đồng đóng góp, đã được quản trị viên duyệt.' : 'Địa điểm trong dữ liệu MapAI.'}</p>
           </div>
-          {place.localId && <div className="grid grid-cols-2 gap-3 text-xs text-slate-200"><p>Giờ tham khảo: {place.hours}</p><p>Khoảng giá: {place.price}</p></div>}
-          {place.localId && <p className="text-xs text-slate-400">Thông tin tham khảo từ gói Đà Nẵng, chưa xác nhận thay đổi thực tế.</p>}
-          {isOsm && <div className="osm-enrichment"><p>Địa điểm từ bản đồ mở OpenStreetMap. Bạn có thể bổ sung nhận xét để làm giàu dữ liệu cộng đồng MapAI.</p><p className="mt-1 text-xs">Lưu yêu thích hoặc gửi đánh giá sẽ đồng bộ bản tham chiếu khi có mạng.</p><button className="community-secondary mt-2" onClick={() => reviewsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Bổ sung nhận xét</button></div>}
-          {place.id && !place.localId && <div ref={reviewsRef}><LocationReviews key={`${owner}:${place.canonicalId || place.id}`} locationId={isOsm ? place.canonicalId : place.mapaiId || place.id} place={place} /></div>}
+          {place.localId && !isOsm && <div className="grid grid-cols-2 gap-3 text-xs text-slate-200"><p>Giờ tham khảo: {place.hours}</p><p>Khoảng giá: {place.price}</p></div>}
+          {place.localId && !isOsm && <p className="text-xs text-slate-400">Thông tin tham khảo từ gói Đà Nẵng, chưa xác nhận thay đổi thực tế.</p>}
+          {isOsm && canReview && <div className="osm-enrichment"><p>Địa điểm từ bản đồ mở OpenStreetMap. Bạn có thể bổ sung nhận xét để làm giàu dữ liệu cộng đồng MapAI.</p><p className="mt-1 text-xs">Lưu yêu thích hoặc gửi đánh giá sẽ đồng bộ bản tham chiếu khi có mạng.</p><button className="community-secondary mt-2" onClick={() => reviewsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Bổ sung nhận xét</button></div>}
+          {canReview && place.id && !place.localId && <div ref={reviewsRef}><LocationReviews key={`${owner}:${place.canonicalId || place.id}`} locationId={isOsm ? place.canonicalId : place.mapaiId || place.id} place={place} /></div>}
 
         </div>
 

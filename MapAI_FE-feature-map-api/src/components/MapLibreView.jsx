@@ -11,7 +11,7 @@ import { getDeviceLocation, locationErrorMessage } from '../services/deviceLocat
 import ContributionDialog from './Community/ContributionDialog';
 import { MapPin } from 'lucide-react';
 import { createPlacePopup } from '../utils/mapPopup';
-import { toLngLat, placesGeoJSON } from '../utils/mapCoordinates';
+import { basemapPlace, toLngLat, placesGeoJSON } from '../utils/mapCoordinates';
 import { basemapProviders, monitorBasemap } from '../services/mapBasemap';
 import { bindOpenFreeMapPackage, openFreeMapStyle } from '../map/infrastructure/openFreeMapRuntime';
 import { offlineService } from '../offline/compositionRoot';
@@ -52,6 +52,13 @@ function BasemapSelector({ value, providers, onSelect }) {
       {providers.map(provider => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
     </select>
   </label>;
+}
+
+function placePopup(place, openDetails = () => window.showUnifiedPlace?.(place)) {
+  const popup = new maplibregl.Popup({ offset: [0, -10], closeButton: true, className: 'custom-search-popup' });
+  return popup.setDOMContent(createPlacePopup(place,
+    () => { popup.remove(); openDetails(); },
+    () => { popup.remove(); window.startUnifiedDirections?.(place); }));
 }
 
 const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigating, setIsNavigating, onLocationFound, mapService, mode, offlineResource, onOpenOfflineData, tripOverlay, onSelectTripStop }) => {
@@ -189,14 +196,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
         .setLngLat([place.lng, place.lat])
         .addTo(map.current);
 
-      const popupContent = createPlacePopup(place,
-        () => window.showUnifiedPlace?.(place),
-        () => window.startUnifiedDirections?.(place));
-
-      const popup = new maplibregl.Popup({ offset: [0, -10], closeButton: true, className: 'custom-search-popup' })
-        .setDOMContent(popupContent);
-      
-      marker.setPopup(popup);
+      marker.setPopup(placePopup(place));
       nearbyMarkersRef.current.push(marker);
       bounds.extend([place.lng, place.lat]);
     });
@@ -227,7 +227,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
     return true;
   }, [is3D]);
 
-  const addSearchMarker = useCallback((lng, lat) => {
+  const addSearchMarker = useCallback((lng, lat, place) => {
     if (!map.current) return;
     if (searchMarkerRef.current) searchMarkerRef.current.remove();
 
@@ -244,6 +244,11 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
     searchMarkerRef.current = new maplibregl.Marker({ element: el })
       .setLngLat([lng, lat])
       .addTo(map.current);
+    if (place) {
+      el.classList.add('cursor-pointer');
+      el.setAttribute('aria-label', place.name);
+      searchMarkerRef.current.setPopup(placePopup({ ...place, lng, lat }));
+    }
   }, []);
 
   const handleMoveCamera = useCallback((direction) => {
@@ -353,9 +358,9 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
           addToast('Tọa độ địa điểm không hợp lệ.', 'error');
           return;
         }
-        const { showMarker, ...camera } = options;
+        const { showMarker, place, ...camera } = options;
         map.current.flyTo(camera);
-        if (options.center && showMarker !== false) addSearchMarker(options.center[0], options.center[1], options.title || "Vị trí tìm thấy");
+        if (options.center && showMarker !== false) addSearchMarker(options.center[0], options.center[1], place);
       }
     },
     toggleView: (mode) => handleToggleView(mode),
@@ -420,13 +425,13 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
     const lat = searchParams.get('lat');
     const lng = searchParams.get('lng');
     const coordinates = toLngLat({ lat, lng });
-    const key = `${lat},${lng}`;
+    const key = `${lat},${lng}|${searchParams.get('placeId') || ''}`;
     if (coordinates && map.current && cameraQuery.current !== key) {
       cameraQuery.current = key;
       const [lonNum, latNum] = coordinates;
       clearNearbyMarkers();
       map.current.flyTo({ center: [lonNum, latNum], zoom: 16, essential: true, duration: 3000 });
-      addSearchMarker(lonNum, latNum, "Địa điểm đã chọn");
+      addSearchMarker(lonNum, latNum);
     }
   }, [searchParams, isLoaded, addSearchMarker, clearNearbyMarkers]);
 
@@ -557,15 +562,26 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
         if (pickingRef.current) return;
         if (e.originalEvent.target?.closest?.('.maplibregl-marker, .maplibregl-popup')) return;
         const features = currentMap.queryRenderedFeatures([[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]]);
-        if (features.some(feature => feature.source === 'mapai-places')) return;
+        // Give the published MapAI points priority over overlapping basemap labels.
+        const published = features.filter(feature => feature.source === 'mapai-places' && feature.geometry?.type === 'Point')
+          .sort((a, b) => currentMap.project(a.geometry.coordinates).dist(e.point) - currentMap.project(b.geometry.coordinates).dist(e.point))[0];
+        if (published) {
+          const [lng, lat] = published.geometry.coordinates;
+          const { id, title } = published.properties;
+          window.showPlaceDetails?.(title, lng, lat, id);
+          return;
+        }
+        for (const feature of features) {
+          const place = basemapPlace(feature, e.lngLat);
+          if (!place) continue;
+          placePopup(place).setLngLat([place.lng, place.lat]).addTo(currentMap);
+          return;
+        }
         const poi = features.find(f => f.properties?.name && f.geometry?.type === 'Point') || features.find(f => f.properties?.name);
         if (!poi) return;
         const [lng, lat] = poi.geometry.type === 'Point' ? poi.geometry.coordinates : [e.lngLat.lng, e.lngLat.lat];
         const place = { name: poi.properties.name, lng, lat };
-        const content = createPlacePopup(place,
-          () => window.showPlaceDetails?.(place.name, lng, lat),
-          () => window.startDirectionsFromPopup?.(place.name, lng, lat));
-        new maplibregl.Popup({ offset: [0, -10], closeButton: true }).setLngLat([lng, lat]).setDOMContent(content).addTo(currentMap);
+        placePopup(place, () => window.showPlaceDetails?.(place.name, lng, lat)).setLngLat([lng, lat]).addTo(currentMap);
       });
     } catch { setMapError('Không thể khởi tạo bản đồ OpenFreeMap.'); }
     return () => {
@@ -618,14 +634,11 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
       try {
         const places = await mapService.list(controller.signal);
         if (disposed) return;
-        currentMap.getSource(sourceId)?.setData(placesGeoJSON(places.map(place => ({ ...place, title: place.name }))));
+        // Keep the offline OSM index searchable without drawing every POI at once.
+        currentMap.getSource(sourceId)?.setData(placesGeoJSON(places, { includeOsm: mode !== 'offline' }));
       } catch (error) { if (!controller.signal.aborted) addToast(`Không thể tải địa điểm MapAI: ${error.message}`, 'error'); }
     };
-    const onClick = event => {
-      if (!pickingRef.current && event.features?.[0]) openStoredPlace(event.features[0].properties.id, controller.signal);
-    };
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
-    currentMap.on('click', layerId, onClick);
     window.addEventListener('mapai:places-changed', refresh);
     document.addEventListener('visibilitychange', onVisible);
     refresh();
@@ -635,12 +648,11 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
       window.removeEventListener('mapai:places-changed', refresh);
       document.removeEventListener('visibilitychange', onVisible);
       if (map.current === currentMap) {
-        currentMap.off('click', layerId, onClick);
         if (currentMap.getLayer(layerId)) currentMap.removeLayer(layerId);
         if (currentMap.getSource(sourceId)) currentMap.removeSource(sourceId);
       }
     };
-  }, [isLoaded, styleRevision, addToast, openStoredPlace, mapService, mode, localData]);
+  }, [isLoaded, styleRevision, addToast, mapService, mode, localData]);
 
   useEffect(() => {
     const currentMap = map.current;
@@ -695,8 +707,16 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
     const id = searchParams.get('placeId');
     if (!id || !isLoaded || openedQuery.current === id) return;
     const controller = new AbortController();
+    const coordinates = toLngLat({ lat: searchParams.get('lat'), lng: searchParams.get('lng') });
+    const marker = coordinates ? searchMarkerRef.current : null;
     openStoredPlace(id, controller.signal).then(details => {
-      if (details && !controller.signal.aborted) openedQuery.current = id;
+      if (!details || controller.signal.aborted) return;
+      openedQuery.current = id;
+      if (marker && marker === searchMarkerRef.current && toLngLat(details)) {
+        marker.getElement().setAttribute('aria-label', details.name);
+        marker.getElement().classList.add('cursor-pointer');
+        marker.setPopup(placePopup(details));
+      }
     });
     return () => controller.abort();
   }, [searchParams, isLoaded, openStoredPlace]);
@@ -786,14 +806,8 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
     window.showUnifiedPlace = place => openPlace(place);
     window.startUnifiedDirections = place => handleStartDirectionsFromPanel(place);
     window.showPlaceDetails = (name, lng, lat, id) => id ? openStoredPlace(id) : handleShowDetails(name, [lng, lat]);
-    window.startDirectionsFromPopup = (name, lng, lat) => {
-      const savedLoc = sessionStorage.getItem('user_location');
-      if (savedLoc) setInitialOrigin(JSON.parse(savedLoc));
-      setInitialDestination({ name, lng, lat });
-      setIsDirectionsMode(true);
-    };
-    return () => { delete window.showPlaceDetails; delete window.startDirectionsFromPopup; delete window.showUnifiedPlace; delete window.startUnifiedDirections; };
-  }, [openPlace, handleStartDirectionsFromPanel, handleShowDetails, openStoredPlace, setIsDirectionsMode]);
+    return () => { delete window.showPlaceDetails; delete window.showUnifiedPlace; delete window.startUnifiedDirections; };
+  }, [openPlace, handleStartDirectionsFromPanel, handleShowDetails, openStoredPlace]);
 
   useEffect(() => {
     const handleAISetDestination = (e) => {

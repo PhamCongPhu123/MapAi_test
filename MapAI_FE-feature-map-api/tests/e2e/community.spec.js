@@ -214,6 +214,37 @@ test('approved MapAI marker opens its stored place directly', async ({ page }) =
   await expect(page.locator('.place-detail-card').getByRole('heading', { name: 'Quán Cộng Đồng', exact: true })).toBeVisible();
 });
 
+test('pin opened from my approved contribution has detail and directions actions', async ({ page }) => {
+  const state = await setup(page);
+  const place = { ...state.places[0], id: 'approved-cafe', title: 'Quán đã duyệt', status: 0,
+    isUserContribution: true, createdAt: '2026-01-01T00:00:00Z' };
+  state.places.push(place);
+  state.contributions.push(place);
+  const routes = [];
+  await page.route('**/api/v1/map/direction', route => {
+    routes.push(route.request().postDataJSON());
+    return route.fulfill({ json: { geometry: { type: 'LineString', coordinates: [[108.2266, 16.0611], [place.longitude, place.latitude]] },
+      distance: 800, duration: 400, legs: [{ steps: [] }] } });
+  });
+  await page.goto('/map');
+  await page.getByRole('button', { name: 'Đóng góp của tôi', exact: true }).click();
+  await page.getByRole('button', { name: 'Xem vị trí', exact: true }).click();
+  const pin = page.locator('.maplibregl-marker[aria-label="Quán đã duyệt"]');
+  const popup = page.locator('.maplibregl-popup-content');
+  await pin.click();
+  await expect(popup.getByText(place.address, { exact: true })).toBeVisible();
+  const detailRequest = page.waitForRequest('**/api/v1/location/approved-cafe');
+  await popup.getByRole('button', { name: 'Chi tiết', exact: true }).click();
+  await detailRequest;
+  await expect(page.locator('.place-detail-card').getByRole('heading', { name: place.title, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Đóng chi tiết địa điểm' }).click();
+  await pin.click();
+  await popup.getByRole('button', { name: 'Đường đi', exact: true }).click();
+  await page.getByRole('button', { name: 'Cầu Rồng', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Kết quả chỉ đường' })).toBeVisible();
+  expect(routes[0]).toMatchObject({ endLat: place.latitude, endLng: place.longitude });
+});
+
 test('fuel category button shows both stored MapAI and external stations and opens stored details by ID', async ({ page }) => {
   const state = await setup(page);
   state.places = [{ id: 'new-station', title: 'Trạm xăng mới gần nhà', category: 'Cây xăng',

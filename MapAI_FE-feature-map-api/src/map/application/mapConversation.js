@@ -13,10 +13,14 @@ function travelMode(text) {
   return 'foot';
 }
 
+function matchesLandmark(landmark, key) {
+  return normalize(landmark.name) === key || landmark.aliases?.some(alias => normalize(alias) === key);
+}
+
 async function resolvePlace(name, service, center) {
   const key = normalize(name);
-  if (center && normalize(center.name) === key) return center;
-  const landmark = LANDMARKS.find(item => normalize(item.name) === key);
+  if (center && matchesLandmark(center, key)) return center;
+  const landmark = LANDMARKS.find(item => matchesLandmark(item, key));
   if (landmark) return landmark;
   const matches = (await service.search(name)).filter(validPlace);
   return matches.find(place => normalize(place.name) === key) ||
@@ -162,7 +166,7 @@ export async function askMapConversation(text, state, { service, locate, languag
   if (pending && !pending.route) {
     const location = key.replace(/^(?:xuat phat |bat dau )?(tu|from) /, '');
     const gps = nearMe.test(location) && location !== 'toi';
-    if (gps || location !== key || LANDMARKS.some(place => normalize(place.name) === key) ||
+    if (gps || location !== key || LANDMARKS.some(place => matchesLandmark(place, key)) ||
         (search?.center?.name && normalize(search.center.name) === key)) {
       const origin = gps ? await locate() : await resolvePlace(location, service, search?.center);
       if (!origin) return { message: en ? 'Try another starting point.' : 'Chưa lấy được điểm xuất phát. Thử nhập “Từ Cầu Rồng”.' };

@@ -5,3 +5,5 @@ Extracted: 2026-11-16T08:31:51.763983+00:00
 Bounds: 108.14, 15.97, 108.33, 16.16
 1486 public utility records. Geometry centers are bounding-box centers.
 Rebuild: npm run offline:pois (requires Internet and curl).
+
+The four VKU-area entries in places.json come from the poi layer of the bundled danang.pmtiles (OpenFreeMap, OpenMapTiles). Coordinates are decoded tile points. No OSM object IDs, opening hours or contact details are inferred.

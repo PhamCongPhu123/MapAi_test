@@ -280,6 +280,7 @@ export default {
   "Đánh giá": "Rating",
   "Ảnh": "Photos",
   "Địa chỉ": "Address",
+  "Tọa độ": "Coordinates",
   "Giờ mở cửa": "Opening hours",
   "Đang mở cửa • Đến 22:00": "Open until 10:00 PM",
   "Lập lộ trình": "Plan a route",

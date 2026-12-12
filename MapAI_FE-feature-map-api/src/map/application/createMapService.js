@@ -74,7 +74,15 @@ export function createMapService({ remote, local, getMode, getLocalData, cache }
       if (place.sourceType === 'openstreetmap') {
         if (!validPlace(place)) throw new Error('Thông tin OSM chưa có trên thiết bị. Hãy tìm lại địa điểm để lấy dữ liệu.');
         await cache?.remember([place]).catch(() => {});
-        if (getMode() === 'online' && place.mapaiId) return unifiedPlace({ ...place, ...await remote.details(place, signal), canonicalId: place.canonicalId, sourceType: 'openstreetmap', osmType: place.osmType, osmId: place.osmId });
+        if (getMode() === 'online' && place.mapaiId) {
+          try {
+            const details = await remote.details(place, signal);
+            if (details) return unifiedPlace({ ...place, ...details, canonicalId: place.canonicalId, sourceType: 'openstreetmap', osmType: place.osmType, osmId: place.osmId });
+          } catch (error) {
+            if (signal?.aborted) throw error;
+            // The OSM record still has usable details when its MapAI reference is unavailable.
+          }
+        }
         return { ...place, cachedOnly: getMode() === 'offline' };
       }
       if (place.localId || String(place.id || '').startsWith('offline:')) {

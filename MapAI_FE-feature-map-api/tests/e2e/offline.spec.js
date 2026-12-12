@@ -85,7 +85,7 @@ test('simulation keeps the same map and deleting/reinstalling the package preser
   expect(calls.length).toBe(before);
   await dialog.getByRole('switch', { name: 'Giả lập Offline' }).click();
   await dialog.getByRole('button', { name: 'Tải gói Đà Nẵng', exact: true }).click();
-  await expect(dialog.getByText('28 địa điểm', { exact: false })).toBeVisible();
+  await expect(dialog.getByText('32 địa điểm', { exact: false })).toBeVisible();
   await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
   await page.getByRole('button', { name: 'Đã lưu / Gần đây', exact: true }).click();
   const saved = page.getByRole('dialog', { name: 'Bộ sưu tập trên thiết bị' });
@@ -120,6 +120,19 @@ test('multi-turn offline chat updates radius, rejects a missing result, then rou
   await send('Chỉ đường đi bộ tới quán thứ hai.');
   await expect(page.getByText(/Bạn muốn xuất phát từ đâu để đến Long Cà Phê/)).toBeVisible();
   await send('Từ Cầu Rồng');
+  await expect(page.getByRole('region', { name: 'Kết quả chỉ đường' })).toBeVisible();
+  checkOffline();
+});
+
+test('offline chat finds a café around VKU and routes from campus', async ({ page, context }, info) => {
+  const { send, checkOffline } = await offlineChat(page, context, info);
+  await send('Tìm quán cà phê quanh VKU trong bán kính 1 km.');
+  await expect(page.locator('#map-chat article').getByText('Tiệm cà phê Nắng', { exact: true })).toBeVisible();
+  await send('Chỉ đường đi bộ đến số 1');
+  await expect(page.getByText(/Bạn muốn xuất phát từ đâu để đến Tiệm cà phê Nắng/)).toBeVisible();
+  await send('Từ VKU');
+  await expect(page.getByPlaceholder('Chọn điểm xuất phát...')).toHaveValue('Đại học Việt Hàn');
+  await expect(page.getByPlaceholder('Chọn điểm đến...')).toHaveValue('Tiệm cà phê Nắng');
   await expect(page.getByRole('region', { name: 'Kết quả chỉ đường' })).toBeVisible();
   checkOffline();
 });

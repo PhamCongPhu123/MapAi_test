@@ -52,6 +52,15 @@ test('Da Nang landmark coordinates stay [longitude,latitude] in GeoJSON and pres
   }
 });
 
+test('offline catalog overlay omits OSM points and keeps the saved MapAI landmarks', () => {
+  const places = [
+    { id: 'offline:dragon-bridge', lat: 16.0612, lng: 108.2275, sourceType: 'mapai_curated' },
+    { id: 'osm:node:123', lat: 16.0607, lng: 108.2262, sourceType: 'openstreetmap' },
+  ];
+  assert.deepEqual(placesGeoJSON(places, { includeOsm: false }).features.map(feature => feature.id), ['offline:dragon-bridge']);
+  assert.deepEqual(placesGeoJSON(places).features.map(feature => feature.id), places.map(place => place.id));
+});
+
 const position = { coords: { latitude: 16.0612, longitude: 108.2275, accuracy: 40 }, timestamp: Date.now() };
 test('desktop high-accuracy timeout retries a fresh network fix without cached/guessed coordinates', async () => {
   const options = [];

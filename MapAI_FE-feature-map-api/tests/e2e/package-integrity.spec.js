@@ -10,7 +10,7 @@ test('a corrupt OpenFreeMap package update leaves the installed data intact', as
   const dialog = page.getByRole('dialog', { name: 'Dữ liệu offline Đà Nẵng' });
   await dialog.getByRole('button', { name: 'Đồng bộ lại khi có mạng', exact: true }).click();
   await expect(dialog.getByRole('alert')).toContainText('không toàn vẹn', { timeout: 30000 });
-  await expect(dialog.getByText('28 địa điểm', { exact: false })).toBeVisible();
+  await expect(dialog.getByText('32 địa điểm', { exact: false })).toBeVisible();
   await dialog.getByRole('switch', { name: 'Giả lập Offline' }).click();
   await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
   await page.getByRole('textbox', { name: 'Tìm địa điểm, địa chỉ', exact: true }).fill('mi quang');

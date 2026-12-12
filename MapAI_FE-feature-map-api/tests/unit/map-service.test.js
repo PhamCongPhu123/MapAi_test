@@ -49,6 +49,17 @@ test('offline category searches and detail selection use only downloaded places'
   await assert.rejects(f.service.details({ name: 'Không có trong gói', lng: 109, lat: 17 }), /chưa có trong gói/);
   assert.equal(f.calls.length, 0);
 });
+test('OSM details remain available when a linked MapAI record cannot be retrieved', async () => {
+  const service = createMapService({
+    remote: { details: async () => { throw new Error('MapAI unavailable'); } },
+    getMode: () => 'online',
+  });
+  const place = await service.details({ id: 'osm:node:123', source: 'openstreetmap',
+    mapaiId: 'mapai-ref', name: 'Cà phê bản đồ mở', lat: 16.06, lng: 108.22, address: '12 Bạch Đằng' });
+  assert.equal(place.canonicalId, 'osm:node:123');
+  assert.equal(place.address, '12 Bạch Đằng');
+  assert.equal(place.sourceType, 'openstreetmap');
+});
 test('offline chat clarifies area and supports shared map controls without an AI/API call', async () => {
   const f = fixture(); f.setMode('offline');
   const reply = await f.service.ask('Tìm quán ăn tối ngon', []);

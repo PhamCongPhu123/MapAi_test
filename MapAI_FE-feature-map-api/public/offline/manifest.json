@@ -1,6 +1,6 @@
 {
   "id": "danang",
-  "version": "2026.11.16.1",
+  "version": "2026.12.12.1",
   "mapProvider": "openfreemap",
   "mapStyle": "Liberty",
   "bounds": [
@@ -21,8 +21,8 @@
     },
     {
       "path": "OSM_POIS_LICENSE.txt",
-      "bytes": 372,
-      "sha256": "826d970d4278c084f8a83a108058028861313de91516204a0529f0504dc3a9f9"
+      "bytes": 600,
+      "sha256": "f1c9c89681ebcf80ec080b5e790737921b951262a812d4b90df00940eec201b6"
     },
     {
       "path": "danang.pmtiles",
@@ -471,8 +471,8 @@
     },
     {
       "path": "places.json",
-      "bytes": 14587,
-      "sha256": "1c7d70756614752900c3d1d984a52bb2de0b8a58a189b11ecfb24d3dca1a3ce3"
+      "bytes": 16505,
+      "sha256": "5126a45f984a1c13449b96cf5a3f16a725bced61e266eeff63f3cb4347c38445"
     },
     {
       "path": "roads.json",
@@ -485,7 +485,7 @@
       "sha256": "cd90d4bcb037f27e423fd802c7b226cd84c8f36a71af14391717eb7910c0f38a"
     }
   ],
-  "bytes": 20720391,
+  "bytes": 20722537,
   "osmIndex": {
     "count": 1486,
     "bounds": [

@@ -99,7 +99,7 @@ test('Bundled graph contains valid OSM coordinates, node references and directio
   assert.ok(graph.nodes.every(n => n.length === 2 && inBounds(point(n), graph.bounds)));
   assert.ok(graph.edges.every(([a, b, name, flags]) => graph.nodes[a] && graph.nodes[b] && graph.names[name] && flags > 0 && flags <= 15));
 });
-test('All 224 landmark-to-place walking and motorbike routes use actual connected graph edges', () => {
+test('Landmark-to-place walking and motorbike routes use actual connected graph edges', () => {
   const engine = new RoutingEngine(graph);
   const edges = new Set();
   for (const [a, b] of graph.edges) { edges.add(`${a}:${b}`); edges.add(`${b}:${a}`); }
@@ -111,7 +111,7 @@ test('All 224 landmark-to-place walking and motorbike routes use actual connecte
     for (let i = 1; i < route.coordinates.length; i++) assert.ok(edges.has(`${nodeIds.get(route.coordinates[i - 1].join(','))}:${nodeIds.get(route.coordinates[i].join(','))}`));
     checked++;
   }
-  assert.equal(checked, 224);
+  assert.equal(checked, LANDMARKS.length * places.length * 2);
 });
 test('Every package asset matches the published SHA-256 and size', () => {
   const manifest = read('manifest.json');

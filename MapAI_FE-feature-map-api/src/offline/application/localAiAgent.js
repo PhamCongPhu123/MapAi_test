@@ -1,7 +1,8 @@
 import { normalize, distanceMeters, createSearchEngine } from './searchEngine.js';
-import { LANDMARKS, CENTER } from './constants.js';
+import { LANDMARKS, CENTER, VKU } from './constants.js';
 
 const AREAS = [
+  { phrases: ['viet han', 'vku'], center: VKU, label: VKU.name },
   { phrases: ['cau rong'], district: null, center: LANDMARKS[0], label: 'Cầu Rồng' },
   { phrases: ['my khe'], district: null, center: LANDMARKS[3], label: 'Biển Mỹ Khê' },
   { phrases: ['song han'], district: 'Hải Châu', center: { lng: 108.225, lat: 16.07 }, label: 'sông Hàn' },

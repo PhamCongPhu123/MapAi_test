@@ -82,7 +82,7 @@ npm run preview -- --host 0.0.0.0
 
 Mở `/map` khi có mạng, chờ huy hiệu **Đà Nẵng sẵn sàng**, sau đó ngắt mạng và tải lại. `npm run dev` không bật Service Worker. Bản triển khai cần HTTPS (hoặc localhost). Công tắc giả lập nằm trong cửa sổ quản lý dữ liệu.
 
-Gói hiện có 28 địa điểm tuyển chọn và đường bộ khu vực trung tâm Đà Nẵng. Ảnh là minh họa, giá/giờ là tham khảo. Xem [hướng dẫn Offline](docs/OFFLINE.md) để biết phạm vi, cấu trúc, nguồn OSM, cách cập nhật dữ liệu và chạy kiểm thử.
+Gói gồm nền bản đồ và đường bộ khu vực trung tâm Đà Nẵng tới Đại học Việt Hàn. Bản 2026.12.12.1 bổ sung 4 địa điểm quanh VKU vào bộ địa điểm đã lưu. Ảnh là minh họa, giá/giờ là tham khảo. Xem [hướng dẫn Offline](docs/OFFLINE.md) để biết phạm vi, cấu trúc, nguồn OSM, cách cập nhật dữ liệu và chạy kiểm thử.
 
 ### Luồng online hiện có
 

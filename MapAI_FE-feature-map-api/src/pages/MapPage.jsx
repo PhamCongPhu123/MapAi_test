@@ -14,6 +14,7 @@ import SearchSuggestions from '../components/SearchSuggestions';
 import { useToast } from '../hooks/useToast';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import ContributionList from '../components/Community/ContributionList';
+import { toMapPlace } from '../services/communityService';
 import { mapTools } from '../services/mapTools';
 import { executeMapAction, isMapToolAction } from '../utils/executeMapAction';
 import { askMapConversation, resultSuggestions } from '../map/application/mapConversation';
@@ -743,9 +744,12 @@ const MapPage = () => {
       {showContributions && mode === 'online' && <div className="community-overlay" role="dialog" aria-modal="true" aria-label={t('Đóng góp của tôi')}>
         <div className="community-dialog space-y-4"><header className="flex justify-between items-center gap-3"><h2 className="text-xl font-bold">{t('Đóng góp của tôi')}</h2>
           <button className="community-secondary" aria-label={t('Đóng danh sách đóng góp')} onClick={() => setShowContributions(false)}><X size={20} /></button></header>
-          <ContributionList onView={place => {
+          <ContributionList onView={item => {
             setShowContributions(false);
-            mapRef.current?.flyTo({ center: [place.longitude, place.latitude], zoom: 17, title: place.title });
+            if (isMobile) setIsChatCollapsed(true);
+            const place = toMapPlace(item);
+            mapRef.current?.dismissDetails();
+            mapRef.current?.flyTo({ center: [place.lng, place.lat], zoom: 17, place: item.status === 0 ? place : undefined });
           }} />
         </div>
       </div>}

@@ -35,7 +35,7 @@ Nếu đã cài phiên bản cũ, dùng **Cập nhật giao diện và tải l�
 | --- | --- | --- |
 | Lớp nền | OpenFreeMap Liberty, tile/font/sprite từ OpenFreeMap | Cùng layer/style Liberty, tile OpenFreeMap trong PMTiles và font/sprite cục bộ |
 | Tìm kiếm, danh mục | API địa điểm và tìm kiếm bản đồ | Fuse.js, tên/địa chỉ/tags tiếng Việt trong gói |
-| Chi tiết | Dữ liệu cộng đồng và dịch vụ online | 28 POI tuyển chọn, ảnh minh họa, giờ/giá tham khảo |
+| Chi tiết | Dữ liệu cộng đồng và dịch vụ online | Địa điểm tuyển chọn và điểm OpenStreetMap đã lưu quanh VKU |
 | Chỉ đường | Dịch vụ tuyến online | A* trên graph đường OSM trong Web Worker; đi bộ và xe máy |
 | Trợ lý | Dịch vụ AI online | Nhận diện nhu cầu/khu vực và chấm điểm từ khóa, hỏi lại khi thiếu khu vực |
 | Định vị | GPS thiết bị | GPS thiết bị nếu có tín hiệu; luôn có mốc/chọn điểm trên bản đồ |
@@ -46,8 +46,8 @@ Dữ liệu cài đặt được thay trong transaction nguyên tử: một tài
 
 ## Phạm vi và giới hạn dữ liệu
 
-- Khung `[108.14, 15.97, 108.33, 16.16]` theo `[tây, nam, đông, bắc]`, gồm vùng trung tâm và 28 POI. Chưa bao phủ toàn thành phố hành chính, Bà Nà, toàn bán đảo Sơn Trà hay Hội An.
-- **157 tile vector OpenFreeMap**, zoom 0–14; camera offline giới hạn trong vùng, zoom từ 9 và cho phép overzoom. Các lớp đường, nước, công trình và nhãn dùng cùng style Liberty với online. PMTiles khoảng **4,14 MiB**; cả gói gồm font/sprite, ảnh, POI và graph khoảng **18,68 MiB**. Manifest ghi kích thước chính xác từng phiên bản.
+- Khung `[108.14, 15.97, 108.33, 16.16]` theo `[tây, nam, đông, bắc]`, gồm vùng trung tâm và khu vực quanh Đại học Việt Hàn. Chưa bao phủ toàn thành phố hành chính, Bà Nà, toàn bán đảo Sơn Trà hay Hội An.
+- **157 tile vector OpenFreeMap**, zoom 0–14; camera offline giới hạn trong vùng, zoom từ 9 và cho phép overzoom. Các lớp đường, nước, công trình và nhãn dùng cùng style Liberty với online. PMTiles khoảng **4,14 MiB**. Bản 2026.12.12.1 gồm font/sprite, ảnh, POI và graph, khoảng **19,8 MiB**.
 - Tile được trích từ bản OpenFreeMap `20261101_080013_pt`; graph chỉ đường OSM có ngày **26/05/2026**, 56.768 nút và 63.456 cạnh. Vì hai nguồn có thời điểm cập nhật khác nhau, đường trên lớp nền và graph có thể khác chi tiết.
 - Graph xuất phát từ dữ liệu đường cho phương tiện cơ giới, chưa có đầy đủ lối đi bộ. Xe máy tuân thủ hướng/quyền truy cập đã lưu và tránh cao tốc. Chưa xét hạn chế rẽ hay giao thông trực tiếp.
 - Hai đầu tuyến nối tới đường gần trong cùng mạng liên thông, tối đa **350 m** mỗi đầu; đoạn nối có nét đứt và ghi rõ chưa có dữ liệu lối đi. Không vẽ đường thẳng thay tuyến khi không tìm được đường.
@@ -55,6 +55,16 @@ Dữ liệu cài đặt được thay trong transaction nguyên tử: một tài
 - Ảnh POI là minh họa cục bộ; giá/giờ không phải thông tin trực tiếp. Trợ lý cục bộ không phải mô hình ngôn ngữ đa năng và không xác nhận quán đang mở.
 - GPS cần thiết bị, quyền và tín hiệu; có thể thất bại dù bản đồ đã lưu. Có thể dùng các mốc hoặc chọn điểm trên bản đồ.
 - Trình duyệt có thể thu hồi dữ liệu khi thiếu dung lượng. **Ưu tiên giữ dữ liệu** yêu cầu Storage API và tùy trình duyệt chấp nhận. Xóa site data sẽ xóa cả yêu thích/lịch sử.
+
+## Demo quanh Đại học Việt Hàn
+
+Trong **Bản đồ → Dữ liệu**, kiểm tra phiên bản **2026.12.12.1**. Trên APK, dùng **Cài lại dữ liệu có sẵn trong app** nếu thiết bị còn gói cũ. Trên web, đồng bộ gói khi có mạng. Sau đó tắt mạng và mở **Trợ lý AI**.
+
+1. Nhập “Tìm quán cà phê quanh VKU trong bán kính 1 km”.
+2. Nhập “Chỉ đường đi bộ đến số 1”.
+3. Nhập “Từ VKU” để xem tuyến từ mốc Đại học Việt Hàn đến Tiệm cà phê Nắng.
+
+Có thể đổi câu đầu thành “Tìm trạm xe buýt quanh Đại học Việt Hàn trong bán kính 1 km” hoặc “Tìm nhà thuốc quanh VKU trong bán kính 1 km”. Bốn điểm mới có tên và tọa độ lấy từ lớp địa điểm của nền OpenFreeMap đã đóng gói. Dữ liệu phục vụ demo và chưa xác nhận giờ mở cửa thực tế.
 
 ## Kiểm tra
 
@@ -68,7 +78,7 @@ npm run mobile:sync:offline
 npm run test:native:offline
 ```
 
-Kiểm thử logic bao gồm tìm kiếm/AI, chuyển dịch vụ theo chế độ, A* so với thuật toán tham chiếu, đường một chiều, ngoài vùng, graph đứt đoạn, SHA-256, đọc PMTiles và 224 cặp tuyến từ 4 mốc tới 28 địa điểm với hai phương tiện. Kiểm thử trình duyệt dùng tile OpenFreeMap đã đóng gói làm fixture để không phụ thuộc mạng bên ngoài.
+Kiểm thử logic bao gồm tìm kiếm/AI, chuyển dịch vụ theo chế độ, A* so với thuật toán tham chiếu, đường một chiều, ngoài vùng, graph đứt đoạn, SHA-256, đọc PMTiles và tuyến từ các mốc tới địa điểm đã lưu với hai phương tiện. Kiểm thử trình duyệt dùng tile OpenFreeMap đã đóng gói làm fixture để không phụ thuộc mạng bên ngoài.
 
 Các luồng production/PWA kiểm tra ngắt mạng thật, tải lại/tab mới, cùng canvas qua chuyển mạng, kích thước giao diện, kết quả API đến muộn, yêu thích/lịch sử, AI, GPS bị từ chối, chọn mốc/chọn bản đồ, chỉ đường và cập nhật gói lỗi. Kiểm thử mobile cold start phục vụ bundle đóng gói, chặn mọi request bên ngoài và Service Worker. Đây là kiểm thử WebView bằng Chromium; vẫn cần cài APK lên điện thoại để kiểm tra quyền/hành vi thiết bị thật.
 
