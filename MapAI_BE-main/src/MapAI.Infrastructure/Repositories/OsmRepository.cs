@@ -15,6 +15,7 @@ namespace MapAI.Infrastructure.Repositories
         private const string NominatimBaseUrl = "https://nominatim.openstreetmap.org/search";
         private const string RoutingBaseUrl = "https://routing.openstreetmap.de";
         private const string OverpassBaseUrl = "https://overpass-api.de/api/interpreter";
+        private const string OverpassFallbackUrl = "https://overpass.private.coffee/api/interpreter";
 
         public OsmRepository(HttpClient httpClient, ILogger<OsmRepository> logger)
         {
@@ -24,8 +25,6 @@ namespace MapAI.Infrastructure.Repositories
             _httpClient.DefaultRequestHeaders.UserAgent.Clear();
             _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 MapAI-Assistant/1.1");
         }
-        // ✅ FIXED VERSION - Overpass stable + safe query
-
         public async Task<List<MapPlaceResult>> SearchCategoryNearbyAsync(double lat, double lng, string category, int radius, CancellationToken cancellationToken = default)
         {
             var definition = MapPlaceCategories.Find(category) ?? throw new ArgumentException("Loại địa điểm không được hỗ trợ.");
@@ -34,26 +33,47 @@ namespace MapAI.Infrastructure.Repositories
             var filters = string.Join("", definition.Filters.Select(filter => $"nwr{filter}(around:{center});"));
             // Retrieve every matching POI in the bounded radius before sorting by distance.
             // A server-side `out ... 20` limit would select arbitrary rows, not the closest 20.
-            var query = $"[out:json][timeout:25];({filters});out body center;";
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(TimeSpan.FromSeconds(30));
-            using var body = new FormUrlEncodedContent(new[] { new KeyValuePair<string, string>("data", query) });
-            using var response = await _httpClient.PostAsync(OverpassBaseUrl, body, timeout.Token);
-            response.EnsureSuccessStatusCode();
-            await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
-            var data = await JsonSerializer.DeserializeAsync<OverpassResponse>(stream, cancellationToken: timeout.Token);
-            if (data?.Elements == null || !string.IsNullOrWhiteSpace(data.Remark)) throw new HttpRequestException("Overpass không trả về danh sách địa điểm đầy đủ.");
-            return data.Elements.Where(e => (e.Lat.HasValue && e.Lon.HasValue) || e.Center != null).Select(e =>
+            var query = $"[out:json][timeout:12];({filters});out body center;";
+            List<OverpassElement> elements;
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Post, OverpassBaseUrl)
+                {
+                    Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["data"] = query })
+                };
+                elements = await ReadOverpassAsync(request, cancellationToken);
+            }
+            catch (Exception error) when (!cancellationToken.IsCancellationRequested &&
+                error is HttpRequestException or OperationCanceledException or JsonException or IOException)
+            {
+                _logger.LogWarning(error, "Primary Overpass search failed; trying the alternate endpoint");
+                using var request = new HttpRequestMessage(HttpMethod.Get, OverpassFallbackUrl + "?data=" + Uri.EscapeDataString(query));
+                elements = await ReadOverpassAsync(request, cancellationToken);
+            }
+            return elements.Where(e => (e.Lat.HasValue && e.Lon.HasValue) || e.Center != null).Select(e =>
             {
                 var tags = e.Tags ?? new Dictionary<string, string>();
                 return new MapPlaceResult
                 {
                     Id = $"osm:{e.Type}:{e.Id}", Source = "openstreetmap", Category = definition.Id,
-                    Name = tags.GetValueOrDefault("name") ?? tags.GetValueOrDefault("brand") ?? $"{definition.Name} (chưa có tên)",
+                    Name = tags.GetValueOrDefault("name:vi") ?? tags.GetValueOrDefault("name") ?? tags.GetValueOrDefault("brand") ?? $"{definition.Name} (chưa có tên)",
                     Address = tags.GetValueOrDefault("addr:full") ?? string.Join(" ", new[] { tags.GetValueOrDefault("addr:housenumber"), tags.GetValueOrDefault("addr:street") }.Where(s => !string.IsNullOrWhiteSpace(s))),
                     Lat = e.Lat ?? e.Center!.Lat, Lng = e.Lon ?? e.Center!.Lon
                 };
             }).Where(p => MapDistance.Valid(p.Lat, p.Lng)).ToList();
+        }
+
+        private async Task<List<OverpassElement>> ReadOverpassAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(14));
+            using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            response.EnsureSuccessStatusCode();
+            await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
+            var data = await JsonSerializer.DeserializeAsync<OverpassResponse>(stream, cancellationToken: timeout.Token);
+            if (data?.Elements == null || !string.IsNullOrWhiteSpace(data.Remark))
+                throw new HttpRequestException("Overpass không trả về danh sách địa điểm đầy đủ.");
+            return data.Elements;
         }
 
         public async Task<List<FoursquareNearbyResult>> SearchNearbyOverpassAsync(double lat, double lng, string query = "", int radius = 1000)

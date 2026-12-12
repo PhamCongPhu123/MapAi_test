@@ -122,6 +122,16 @@ try { await repository.SearchCategoryNearbyAsync(16.06, 108.22, "cây xăng", 50
 finally { CultureInfo.CurrentCulture = culture; }
 Check(handler.Query.Contains("[\"amenity\"=\"fuel\"]") && handler.Query.Contains("around:5000,16.06,108.22"), "Fuel tag and invariant decimal coordinates in Overpass request");
 Check(handler.Query.Contains("out body center;") && !handler.Query.Contains("out center 20"), "Node coordinates/tags and way centers are included without an arbitrary pre-ranking cap");
+Check(handler.Hosts.SequenceEqual(["overpass-api.de"]), "A successful response needs only one Overpass request");
+handler.Hosts.Clear();
+handler.PrimaryStatus = HttpStatusCode.TooManyRequests;
+handler.Json = """{"elements":[{"type":"way","id":42,"center":{"lat":16.06,"lon":108.22},"tags":{"amenity":"restaurant","name:vi":"Quán ăn từ OSM"}}]}""";
+var restaurants = await repository.SearchCategoryNearbyAsync(16.06, 108.22, "quán ăn", 5000);
+Check(handler.Hosts.SequenceEqual(["overpass-api.de", "overpass.private.coffee"]) &&
+    handler.Query.Contains("[\"amenity\"=\"restaurant\"](around:5000,16.06,108.22)") &&
+    restaurants.Single() is { Id: "osm:way:42", Source: "openstreetmap", Category: "restaurant", Name: "Quán ăn từ OSM" },
+    "Rate-limited primary request uses the same category and radius on the alternate source");
+handler.PrimaryStatus = HttpStatusCode.OK;
 handler.Json = """{"remark":"runtime error: Query timed out","elements":[]}""";
 await Throws<HttpRequestException>(() => repository.SearchCategoryNearbyAsync(16, 108, "fuel", 5000), "Partial Overpass response is not accepted as a complete empty search");
 Console.WriteLine($"PASS: {passed} map-tool assertions (provider/model fixtures; no live Gemini call).");
@@ -172,10 +182,15 @@ sealed class OverpassHandler : HttpMessageHandler
 {
     public string Query { get; private set; } = "";
     public string Json { get; set; } = """{"elements":[{"type":"node","id":1,"lat":16.06,"lon":108.22,"tags":{"amenity":"fuel","name":"Petrol station"}}]}""";
+    public HttpStatusCode PrimaryStatus { get; set; } = HttpStatusCode.OK;
+    public List<string> Hosts { get; } = [];
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        Query = WebUtility.UrlDecode(await request.Content!.ReadAsStringAsync(cancellationToken));
-        return new(HttpStatusCode.OK) { Content = new StringContent(Json, Encoding.UTF8, "application/json") };
+        var uri = request.RequestUri!;
+        Hosts.Add(uri.Host);
+        Query = WebUtility.UrlDecode(request.Content is { } body ? await body.ReadAsStringAsync(cancellationToken) : uri.Query);
+        var status = uri.Host == "overpass-api.de" ? PrimaryStatus : HttpStatusCode.OK;
+        return new(status) { Content = new StringContent(Json, Encoding.UTF8, "application/json") };
     }
 }
 
