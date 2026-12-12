@@ -20,27 +20,46 @@ const PlaceDetailPanel = ({ place, onClose, onStartDirections, mode = 'online' }
   useEffect(() => {
     if (!place.image || !place.localId) return;
     let alive = true, url;
-    offlineService.localAssetUrl(place.image).then(value => { url = value; if (alive) setLocalPhoto(value); }).catch(() => {});
+    offlineService.localAssetUrl(place.image).then(value => {
+      if (!alive) {
+        if (value) URL.revokeObjectURL(value);
+        return;
+      }
+      url = value;
+      setLocalPhoto({ image: place.image, url: value });
+    }).catch(() => {});
     return () => { alive = false; if (url) URL.revokeObjectURL(url); };
   }, [place.image, place.localId]);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [progress, setProgress] = useState(0);
+  const [failedPhotos, setFailedPhotos] = useState(() => new Set());
 
-  const photos = place.localId ? (localPhoto ? [localPhoto] : []) : mode === 'offline' ? [] : place.photos?.length ? place.photos : place.thumbnail ? [place.thumbnail] : [];
+  const photoUrls = place.localId
+    ? [localPhoto?.image === place.image ? localPhoto?.url : null]
+    : mode === 'online' && Array.isArray(place.photos) ? place.photos : [];
+  const candidates = [...new Set(photoUrls.filter(url => typeof url === 'string' && url.trim()).map(url => url.trim()))];
+  const thumbnail = !place.localId && mode === 'online' && typeof place.thumbnail === 'string' ? place.thumbnail.trim() : '';
+  const photos = candidates.filter(url => !failedPhotos.has(url));
+  if (!photos.length && thumbnail && !failedPhotos.has(thumbnail)) photos.push(thumbnail);
+  const activeIndex = photos.length ? currentImageIndex % photos.length : 0;
+  const currentPhoto = photos[activeIndex];
+  const photoUnavailable = !currentPhoto && (candidates.some(url => failedPhotos.has(url)) || failedPhotos.has(thumbnail));
 
   useEffect(() => {
     if (photos.length <= 1) return;
+    const startedAt = performance.now();
     const interval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          setCurrentImageIndex((idx) => (idx + 1) % photos.length);
-          return 0;
-        }
-        return prev + 1;
-      });
+      const elapsed = performance.now() - startedAt;
+      if (elapsed >= 5000) {
+        clearInterval(interval);
+        setCurrentImageIndex((idx) => (idx + 1) % photos.length);
+        setProgress(0);
+      } else {
+        setProgress(elapsed / 50);
+      }
     }, 50);
     return () => clearInterval(interval);
-  }, [photos.length, currentImageIndex]);
+  }, [photos.length, currentPhoto]);
 
   const nextImage = (e) => {
     e?.stopPropagation();
@@ -73,17 +92,22 @@ const PlaceDetailPanel = ({ place, onClose, onStartDirections, mode = 'online' }
         {/* 3D Header Slider */}
         <div className="relative h-60 shrink-0 overflow-hidden group">
           <AnimatePresence mode="wait">
-            <motion.div
-              key={currentImageIndex}
+            {currentPhoto && <motion.img
+              key={currentPhoto}
+              src={currentPhoto}
+              alt={place.name}
               initial={{ opacity: 0, scale: 1.2 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
               transition={{ duration: 0.8, ease: "circOut" }}
-              className="absolute inset-0 bg-cover bg-center"
-              style={{ backgroundImage: photos.length ? `url(${photos[currentImageIndex]})` : 'none' }}
-            />
+              className="absolute inset-0 h-full w-full object-cover"
+              onError={() => {
+                setFailedPhotos(previous => new Set(previous).add(currentPhoto));
+                setProgress(0);
+              }}
+            />}
           </AnimatePresence>
-          {!photos.length && <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-500"><PlaceAvatar place={place} size={40} /><span className="text-xs">{isOsm ? 'Dữ liệu bản đồ mở OpenStreetMap' : 'Chưa có ảnh địa điểm'}</span></div>}
+          {!currentPhoto && <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-500"><PlaceAvatar place={place} size={40} /><span className="text-xs">{photoUnavailable ? t('Không tải được ảnh địa điểm') : isOsm ? 'Dữ liệu bản đồ mở OpenStreetMap' : 'Chưa có ảnh địa điểm'}</span></div>}
 
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/10 to-transparent"></div>
 
@@ -91,7 +115,7 @@ const PlaceDetailPanel = ({ place, onClose, onStartDirections, mode = 'online' }
           <div className="absolute top-4 left-8 right-8 flex gap-1.5 z-30">
             {photos.map((_, idx) => (
               <div key={idx} className="h-0.5 flex-1 bg-white/10 rounded-full overflow-hidden">
-                {idx === currentImageIndex && (
+                {idx === activeIndex && (
                   <motion.div
                     className="h-full bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)]"
                     initial={{ width: 0 }}
@@ -99,7 +123,7 @@ const PlaceDetailPanel = ({ place, onClose, onStartDirections, mode = 'online' }
                     transition={{ duration: 0.05 }}
                   />
                 )}
-                {idx < currentImageIndex && <div className="h-full w-full bg-white/40" />}
+                {idx < activeIndex && <div className="h-full w-full bg-white/40" />}
               </div>
             ))}
           </div>

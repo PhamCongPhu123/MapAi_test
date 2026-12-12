@@ -279,6 +279,7 @@ export default {
   "Địa điểm": "Place",
   "Đánh giá": "Rating",
   "Ảnh": "Photos",
+  "Không tải được ảnh địa điểm": "Couldn't load place photos",
   "Địa chỉ": "Address",
   "Tọa độ": "Coordinates",
   "Giờ mở cửa": "Opening hours",

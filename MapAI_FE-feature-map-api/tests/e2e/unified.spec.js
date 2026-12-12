@@ -1,6 +1,26 @@
 import { test, expect } from '@playwright/test';
 import { setupMap, readyMap } from './helpers/unified.js';
 
+test('place details use the thumbnail when the gallery URLs fail', async ({ page }) => {
+  await setupMap(page);
+  const photoHost = 'https://mapai-photos.example';
+  const thumbnail = `${photoHost}/dragon-bridge(cover).svg`;
+  await page.route(`${photoHost}/**`, route => route.request().url() === thumbnail
+    ? route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="blue"/></svg>' })
+    : route.fulfill({ status: 404 }));
+  await page.route('**/api/v1/location/bridge-server', route => route.fulfill({ json: {
+    id: 'bridge-server', title: 'Cầu Rồng', latitude: 16.0611, longitude: 108.2266,
+    images: [`${photoHost}/missing.jpg`, `${photoHost}/missing-2.jpg`], thumbnail,
+  } }));
+  await readyMap(page);
+  await page.getByRole('textbox', { name: 'Tìm địa điểm, địa chỉ', exact: true }).fill('cau rong');
+  await page.getByRole('button', { name: /^Cầu Rồng MapAI/ }).click();
+
+  const image = page.getByRole('img', { name: 'Cầu Rồng', exact: true });
+  await expect(image).toHaveAttribute('src', thumbnail);
+  await expect.poll(() => image.evaluate(element => element.naturalWidth)).toBe(16);
+});
+
 test('one OpenFreeMap canvas, toolbar and chat survive a full connectivity round trip', async ({ page, context }, testInfo) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
