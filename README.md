@@ -97,6 +97,8 @@ npm run dev -- --port 5173 --strictPort
 
 Bộ chuyển **VI/EN** nằm trên thanh điều hướng. Nếu đổi cổng web hoặc API, cập nhật `FrontendUrl` hoặc `VITE_API_BASE_URL` tương ứng và khởi động lại tiến trình. [Mở MapAI tại localhost:5173](http://localhost:5173)
 
+Tìm địa điểm quanh GPS kết hợp đóng góp đã duyệt của MapAI với kết quả OpenStreetMap từ Overpass. Khi cả hai máy chủ Overpass gặp lỗi, backend dùng bản lưu OpenStreetMap trong vùng gói Đà Nẵng, từ 15,97° đến 16,16° vĩ Bắc và 108,14° đến 108,33° kinh Đông. Để tạo lại bản lưu từ các tệp OpenFreeMap và chỉ mục OSM trong repo, chạy `node scripts/build-nearby-osm-snapshot.mjs` từ `MapAI_FE-feature-map-api` sau khi cài dependencies. [Dữ liệu © OpenStreetMap contributors, ODbL 1.0](https://www.openstreetmap.org/copyright)
+
 ### 4. Cấu hình các dịch vụ dùng theo tính năng
 
 | Tính năng | Cấu hình |

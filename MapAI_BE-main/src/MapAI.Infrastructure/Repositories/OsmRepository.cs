@@ -48,7 +48,19 @@ namespace MapAI.Infrastructure.Repositories
             {
                 _logger.LogWarning(error, "Primary Overpass search failed; trying the alternate endpoint");
                 using var request = new HttpRequestMessage(HttpMethod.Get, OverpassFallbackUrl + "?data=" + Uri.EscapeDataString(query));
-                elements = await ReadOverpassAsync(request, cancellationToken);
+                try
+                {
+                    elements = await ReadOverpassAsync(request, cancellationToken);
+                }
+                catch (Exception fallbackError) when (!cancellationToken.IsCancellationRequested &&
+                    fallbackError is HttpRequestException or OperationCanceledException or JsonException or IOException)
+                {
+                    var saved = BundledOsmPlaces.Find(lat, lng, definition.Id, radius);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (saved.Count == 0) throw;
+                    _logger.LogWarning(fallbackError, "Alternate Overpass search failed; using the bundled Da Nang OpenStreetMap index");
+                    return saved;
+                }
             }
             return elements.Where(e => (e.Lat.HasValue && e.Lon.HasValue) || e.Center != null).Select(e =>
             {

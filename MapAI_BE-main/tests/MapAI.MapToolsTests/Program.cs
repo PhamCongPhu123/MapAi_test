@@ -151,6 +151,20 @@ Check(handler.Hosts.SequenceEqual(["overpass-api.de", "overpass.private.coffee"]
     "Rate-limited primary request uses the same category and radius on the alternate source");
 handler.PrimaryStatus = HttpStatusCode.OK;
 handler.Json = """{"remark":"runtime error: Query timed out","elements":[]}""";
+var snapshotService = new MapService(repository, new FakeLocations
+{
+    Items = { new LocationEntity { Id = "local-food", Title = "Quán do cộng đồng đóng góp", Category = "Ăn uống", Latitude = 15.976, Longitude = 108.254 } }
+}, NullLogger<MapService>.Instance, null!);
+var snapshot = await snapshotService.FindPlacesAsync(new()
+{
+    Lat = 15.976, Lng = 108.254, Category = "restaurant", Radius = 1000
+});
+Check(snapshot.Places.Any(p => p.Source == "mapai") &&
+    snapshot.Places.Any(p => p.Source == "openstreetmap" && p.SnapshotDate != null),
+    "Both MapAI contributions and bundled OpenStreetMap restaurants remain searchable during an Overpass outage");
+Check(snapshot.Places.All(p => p.Category == "restaurant" && p.DistanceMeters <= 1000) &&
+    snapshot.Warnings.Single().Contains("bản lưu OpenStreetMap"),
+    "The OpenStreetMap snapshot respects the GPS radius and discloses the source");
 await Throws<HttpRequestException>(() => repository.SearchCategoryNearbyAsync(16, 108, "fuel", 5000), "Partial Overpass response is not accepted as a complete empty search");
 Console.WriteLine($"PASS: {passed} map-tool assertions (provider/model fixtures; no live Gemini call).");
 

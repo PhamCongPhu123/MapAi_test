@@ -9,6 +9,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <EmbeddedResource Include="Resources/danang-trip-map.json.gz" LogicalName="MapAI.DaNangTripMap" />
+    <EmbeddedResource Include="Resources/danang-nearby-osm.json.gz" LogicalName="MapAI.DaNangNearbyOsm" />
   </ItemGroup>
 
   <ItemGroup>

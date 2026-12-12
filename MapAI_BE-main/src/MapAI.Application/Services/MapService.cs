@@ -163,7 +163,10 @@ namespace MapAI.Application.Services
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                candidates.AddRange(await _osmRepository.SearchCategoryNearbyAsync(lat, lng, category.Id, request.Radius, cancellationToken));
+                var osmPlaces = await _osmRepository.SearchCategoryNearbyAsync(lat, lng, category.Id, request.Radius, cancellationToken);
+                candidates.AddRange(osmPlaces);
+                if (osmPlaces.Any(place => place.SnapshotDate != null))
+                    response.Warnings.Add("OpenStreetMap trực tuyến đang gián đoạn. Kết quả dùng bản lưu OpenStreetMap trong phạm vi gói Đà Nẵng và có thể chưa cập nhật.");
                 availableSources++;
             }
             catch (Exception error) when (!cancellationToken.IsCancellationRequested)

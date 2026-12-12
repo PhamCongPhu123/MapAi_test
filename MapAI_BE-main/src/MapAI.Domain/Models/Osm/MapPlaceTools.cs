@@ -86,6 +86,7 @@ public class MapPlaceResult
     public string? Address { get; set; }
     public string Category { get; set; } = "";
     public string Source { get; set; } = "";
+    public string? SnapshotDate { get; set; }
     public double Lat { get; set; }
     public double Lng { get; set; }
     public double DistanceMeters { get; set; }
