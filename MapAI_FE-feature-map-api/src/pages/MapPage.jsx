@@ -17,7 +17,7 @@ import ContributionList from '../components/Community/ContributionList';
 import { toMapPlace } from '../services/communityService';
 import { mapTools } from '../services/mapTools';
 import { executeMapAction, isMapToolAction } from '../utils/executeMapAction';
-import { askMapConversation, resultSuggestions } from '../map/application/mapConversation';
+import { askMapConversation, NEARBY_FOOD_RADIUS, resultSuggestions } from '../map/application/mapConversation';
 import { useMapSession } from '../map/presentation/useMapSession';
 import { useAuth } from '../hooks/useAuth';
 import OfflineDataModal from '../features/offline/OfflineDataModal';
@@ -56,7 +56,6 @@ const MapPage = () => {
   const [isNavigating, setIsNavigating] = useState(false);
   const [isSearchingNearby, setIsSearchingNearby] = useState(false);
   const [hasNearbyResults, setHasNearbyResults] = useState(false);
-  const [pendingNearbySearch, setPendingNearbySearch] = useState(null);
   const [passportFix, setPassportFix] = useState(null);
   const [showContributions, setShowContributions] = useState(false);
   const chatScrollRef = useRef(null);
@@ -137,56 +136,60 @@ const MapPage = () => {
     return () => window.removeEventListener('mapai:back', onBack);
   }, [isMobile, isChatCollapsed, isNavigating, isDirectionsMode, showContributions, dataOpen, savedOpen, voice.assistant]);
 
-  // Hàm thực hiện tìm kiếm Nearby thực tế
-  const executeNearbySearch = useCallback(async (query, lat, lng) => {
-    if (!mapRef.current) return;
+  function runMapAction(action, options) {
+    const api = service.mode() === 'offline'
+      ? { find: async ({ category, lat, lng, radius }, nearest) => {
+        const places = await service.nearby(category, lat, lng, radius);
+        return { places: places.slice(0, nearest ? 1 : 10) };
+      } }
+      : mapTools;
+    return executeMapAction(action, {
+      map: mapRef.current, api, getPosition: () => mapRef.current?.locateUser(), ...options,
+    });
+  }
 
-    setIsSearchingNearby(true);
-    const loadingToastId = addToast(`Đang tìm ${query} gần bạn...`, "loading", Infinity);
+  // Legacy AI responses also require a fresh fix.
+  async function executeNearbySearch(query, isCurrent) {
+    const requestMode = service.mode();
+    const point = await mapRef.current?.locateUser();
+    if (!point || !isCurrent()) return;
+    const places = await service.nearby(query, point.lat, point.lng, NEARBY_FOOD_RADIUS);
+    if (!isCurrent() || requestMode !== service.mode()) return;
+    mapRef.current?.setNearbyMarkers(places);
+    setHasNearbyResults(places.length > 0);
+    addToast(places.length ? `Đã tìm thấy ${places.length} địa điểm gần bạn!` : 'Không tìm thấy địa điểm trong bán kính 2 km.', places.length ? 'success' : 'info');
+  }
 
-    try {
-      const places = await service.nearby(query, lat, lng, 2000);
-      removeToast(loadingToastId);
-
-      if (places && places.length > 0) {
-        resetConversation();
-        mapRef.current.setNearbyMarkers(places);
-        setHasNearbyResults(true);
-        addToast(`Đã tìm thấy ${places.length} địa điểm gần bạn!`, "success");
-      } else {
-        addToast(`Không tìm thấy ${query} nào ở gần đây.`, "info");
-      }
-    } catch (error) {
-      removeToast(loadingToastId);
-      console.error("Nearby search error:", error);
-      addToast("Có lỗi xảy ra khi tìm kiếm địa điểm.", "error");
-    } finally {
-      setIsSearchingNearby(false);
-      setPendingNearbySearch(null);
-    }
-  }, [addToast, removeToast, service, resetConversation]);
-
-  // Callback khi vị trí được xác định từ MapLibreView
-  const handleLocationFound = useCallback((locData) => {
-    setPassportFix(locData);
-    if (pendingNearbySearch) {
-      executeNearbySearch(pendingNearbySearch, locData.lat, locData.lng);
-    }
-  }, [pendingNearbySearch, executeNearbySearch]);
+  const handleLocationFound = useCallback(locData => setPassportFix(locData), []);
 
   const handleNearbySearch = async (suggestion) => {
     if (!mapRef.current || isSearchingNearby) return;
 
     setIsSearchingNearby(true);
-    const loadingToastId = addToast(`Đang tìm ${suggestion.label} toàn thành phố...`, "loading", Infinity);
+    const foodCategory = { coffee: 'cafe', restaurant: 'restaurant' }[suggestion.id];
+    const loadingToastId = addToast(foodCategory
+      ? `Đang tìm ${suggestion.label.toLowerCase()} gần bạn...`
+      : `Đang tìm ${suggestion.label} toàn thành phố...`, "loading", Infinity);
 
     try {
-      // Sử dụng API City-Wide mới cho các nút gợi ý dưới thanh tìm kiếm
       const requestMode = service.mode();
+      if (foodCategory) {
+        resetConversation();
+        mapRef.current.clearSearchResults();
+        setHasNearbyResults(false);
+        const result = await runMapAction({
+          type: 'SEARCH_POIS', value: { category: foodCategory, radius: NEARBY_FOOD_RADIUS },
+        }, { isCurrent: () => requestMode === service.mode() });
+        if (result) {
+          conversation.current = { places: result.places, search: result.criteria };
+          setHasNearbyResults(result.places.length > 0);
+          addToast(result.message, result.places.length ? 'success' : 'info');
+        }
+        return;
+      }
       const places = await service.category(suggestion.query);
-      if (requestMode !== service.mode()) { removeToast(loadingToastId); return; }
+      if (requestMode !== service.mode()) return;
 
-      removeToast(loadingToastId);
 
       if (places && places.length > 0) {
         resetConversation();
@@ -197,10 +200,9 @@ const MapPage = () => {
         addToast(mode === 'offline' ? `Chưa có ${suggestion.label} trong gói đã tải.` : `Không tìm thấy ${suggestion.label} nào.`, "info");
       }
     } catch (error) {
-      removeToast(loadingToastId);
-      console.error("City-wide search error:", error);
-      addToast("Có lỗi xảy ra khi tìm kiếm địa điểm.", "error");
+      addToast(error.message || 'Có lỗi xảy ra khi tìm kiếm địa điểm.', 'error');
     } finally {
+      removeToast(loadingToastId);
       setIsSearchingNearby(false);
     }
   };
@@ -264,7 +266,6 @@ const MapPage = () => {
 
     setMessages(prev => [...prev, userMsg]);
     setInput('');
-    setPendingNearbySearch(null);
     const requestMode = service.mode();
     const requestId = crypto.randomUUID();
     sendLock.current = { id: requestId, mode: requestMode };
@@ -314,11 +315,11 @@ const MapPage = () => {
         if (searching) {
           lastAiPlace.current = null;
           state.pending = null;
+          mapRef.current?.clearSearchResults();
+          setHasNearbyResults(false);
         }
         try {
-          const result = await executeMapAction(response.action, {
-            map: mapRef.current, api: mapTools, getPosition: () => mapRef.current?.locateUser(true), language, isCurrent,
-          });
+          const result = await runMapAction(response.action, { language, isCurrent });
           if (!isCurrent() || !result) return;
           if (result.places) {
             conversation.current = { places: result.places, search: result.criteria };
@@ -458,20 +459,9 @@ const MapPage = () => {
 
         // 4. Tìm kiếm lân cận (Tương ứng 'Nearby')
         if (type === 'Nearby' || type === 'NEARBY_SEARCH') {
-          const query = search_query || value || messageText;
-          const savedLoc = sessionStorage.getItem('user_location');
-          console.log("Action: Nearby Search for:", query, "Location status:", savedLoc ? "Found" : "Not found");
-
-          if (savedLoc) {
-            const parsed = JSON.parse(savedLoc);
-            executeNearbySearch(query, parsed.lat, parsed.lng);
-          } else {
-            addToast("Tính năng này yêu cầu vị trí. Vui lòng bật định vị trên trình duyệt!", "error");
-            if (mapRef.current) {
-              setPendingNearbySearch(query);
-              mapRef.current.setShowLocationPopup(true);
-            }
-          }
+          mapRef.current?.clearSearchResults();
+          setHasNearbyResults(false);
+          await executeNearbySearch(search_query || value || messageText, isCurrent);
         }
 
         // 5. Tìm kiếm toàn thành phố (Tương ứng 'CityWide')

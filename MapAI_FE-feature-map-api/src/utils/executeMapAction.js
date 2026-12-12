@@ -1,3 +1,5 @@
+import { distanceMeters } from '../offline/application/searchEngine.js';
+
 const categories = new Set(['fuel', 'atm', 'pharmacy', 'hospital', 'cafe', 'restaurant', 'parking', 'charging_station', 'bus', 'university', 'school', 'clinic']);
 const actions = new Set(['NEAREST_SEARCH', 'ROUTE_TO_NEAREST', 'SEARCH_POIS', 'ZOOM_IN', 'ZOOM_OUT', 'LOCATE_USER', 'RESET_NORTH', 'CLEAR_RESULTS', 'CLEAR_ROUTE']);
 
@@ -37,7 +39,10 @@ export async function executeMapAction(action, { map, api, getPosition, isCurren
   const search = routed ? routed.search : await api.find(query, nearest);
   if (!Array.isArray(search?.places) || search.places.some(place => !validMapPoint(place))) throw new Error('Dữ liệu vị trí trả về không hợp lệ.');
   if (!isCurrent()) return null;
-  const places = search.places;
+  const places = search.places.flatMap(place => {
+    const distance = distanceMeters(center, place);
+    return distance <= value.radius ? [{ ...place, distanceMeters: place.distanceMeters ?? distance }] : [];
+  });
   const criteria = { category: value.category, radius: value.radius, center: { name: center.name, lat: center.lat, lng: center.lng } };
   map.clearSearchResults();
   map.setNearbyMarkers(places.map(place => ({ ...place, displayName: place.address || '', categories: [{ name: value.category }] })), true);
@@ -45,10 +50,11 @@ export async function executeMapAction(action, { map, api, getPosition, isCurren
   if (!places.length) return { message: en ? `No matching place was found within ${value.radius / 1000} kilometers.` : `Chưa tìm thấy ${search.categoryName || 'địa điểm phù hợp'} trong bán kính ${value.radius / 1000} km.${warning}`, places: [], criteria, selectedPlace: null };
   const selected = nearest ? places[0] : null;
   if (selected) map.flyTo({ center: [selected.lng, selected.lat], zoom: 17, essential: true, showMarker: false });
-  if (routed?.route && routed.destination) map.setDirections(origin, routed.destination, mode, routed.route);
+  const routeReady = routed?.route && selected && routed.destination?.id === selected.id;
+  if (routeReady) map.setDirections(origin, selected, mode, routed.route);
   const distance = selected ? selected.distanceMeters < 1000 ? `${Math.round(selected.distanceMeters)} m` : `${(selected.distanceMeters / 1000).toFixed(1)} km` : '';
   return {
-    message: en ? `${selected ? `The nearest result is ${selected.name}, ${distance} away in a straight line.` : `Found ${places.length} places within ${value.radius / 1000} kilometers.`}${routed?.route ? ' The route is ready to review.' : ''}${search.warnings?.length ? ' Some data sources may be unavailable.' : ''}` : `${selected ? `Trong dữ liệu tìm được, ${selected.name} gần nhất, cách ${distance} theo đường thẳng${value.center?.name ? ` từ ${value.center.name}` : ' từ vị trí của bạn'}.` : `Tìm thấy ${places.length} địa điểm trong bán kính ${value.radius / 1000} km.`}${routed?.route ? ' Đã vẽ tuyến đường; bạn có thể xem lộ trình rồi nhấn Bắt đầu.' : ''}${warning}`,
+    message: en ? `${selected ? `The nearest result is ${selected.name}, ${distance} away in a straight line.` : `Found ${places.length} places within ${value.radius / 1000} kilometers.`}${routeReady ? ' The route is ready to review.' : ''}${search.warnings?.length ? ' Some data sources may be unavailable.' : ''}` : `${selected ? `Trong dữ liệu tìm được, ${selected.name} gần nhất, cách ${distance} theo đường thẳng${value.center?.name ? ` từ ${value.center.name}` : ' từ vị trí của bạn'}.` : `Tìm thấy ${places.length} địa điểm trong bán kính ${value.radius / 1000} km.`}${routeReady ? ' Đã vẽ tuyến đường; bạn có thể xem lộ trình rồi nhấn Bắt đầu.' : ''}${warning}`,
     places, criteria, selectedPlace: selected,
   };
 }

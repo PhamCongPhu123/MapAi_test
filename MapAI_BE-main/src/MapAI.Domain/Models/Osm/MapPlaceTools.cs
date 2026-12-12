@@ -23,12 +23,12 @@ public static class MapPlaceCategories
         new MapPlaceCategory("university", "Trường đại học", ["[\"amenity\"=\"university\"]", "[\"amenity\"=\"college\"]"], ["universities", "truong dai hoc", "dai hoc", "college"]),
         new MapPlaceCategory("school", "Trường học", ["[\"amenity\"=\"school\"]", "[\"amenity\"=\"kindergarten\"]"], ["schools", "truong hoc"]),
         new MapPlaceCategory("clinic", "Cơ sở y tế", ["[\"amenity\"=\"clinic\"]", "[\"amenity\"=\"doctors\"]"], ["tram y te", "phong kham"]),
-        new MapPlaceCategory("fuel", "Cây xăng", ["[\"amenity\"=\"fuel\"]"], ["cay xang", "tram xang", "gas station", "petrol station", "fuel station", "gas", "petrol"]),
+        new MapPlaceCategory("fuel", "Cây xăng", ["[\"amenity\"=\"fuel\"]"], ["cay xang", "tram xang", "do xang", "gas station", "petrol station", "fuel station", "gas", "petrol"]),
         new MapPlaceCategory("atm", "ATM", ["[\"amenity\"=\"atm\"]", "[\"amenity\"=\"bank\"][\"atm\"=\"yes\"]"], ["may rut tien", "rut tien", "atm ngan hang"]),
         new MapPlaceCategory("pharmacy", "Nhà thuốc", ["[\"amenity\"=\"pharmacy\"]"], ["pharmacies", "nha thuoc", "hieu thuoc", "drugstore"]),
-        new MapPlaceCategory("hospital", "Bệnh viện", ["[\"amenity\"=\"hospital\"]"], ["hospitals", "benh vien"]),
+        new MapPlaceCategory("hospital", "Bệnh viện", ["[\"amenity\"=\"hospital\"]"], ["hospitals", "benh vien", "chua benh", "kham benh"]),
         new MapPlaceCategory("cafe", "Cà phê", ["[\"amenity\"=\"cafe\"]"], ["ca phe", "quan ca phe", "quan cafe", "coffee", "coffee shop"]),
-        new MapPlaceCategory("restaurant", "Quán ăn", ["[\"amenity\"=\"restaurant\"]", "[\"amenity\"=\"fast_food\"]"], ["an uong", "quan an", "nha hang", "food", "fast food"]),
+        new MapPlaceCategory("restaurant", "Quán ăn", ["[\"amenity\"=\"restaurant\"]", "[\"amenity\"=\"fast_food\"]"], ["an uong", "quan an", "nha hang", "di an", "food", "fast food"]),
         new MapPlaceCategory("parking", "Bãi đỗ xe", ["[\"amenity\"=\"parking\"]"], ["bai do xe", "bai giu xe", "parking lot"]),
         new MapPlaceCategory("charging_station", "Trạm sạc", ["[\"amenity\"=\"charging_station\"]"], ["tram sac", "tram sac xe dien", "ev charging", "charging station"])
     };

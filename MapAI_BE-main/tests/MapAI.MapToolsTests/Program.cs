@@ -78,6 +78,24 @@ foreach (var (text, expected) in new[]
     ("quay về hướng Bắc", "RESET_NORTH"), ("xóa kết quả tìm kiếm", "CLEAR_RESULTS"), ("xóa tuyến đường", "CLEAR_ROUTE")
 }) Check((await assistant.AskMapAIAsync(new() { UserInput = text })).Action?.Type == expected, "Natural command: " + text);
 Check(ai.Calls == 0, "Unambiguous commands do not require a Gemini key or model request");
+foreach (var text in new[] { "Tìm quán ăn gần đây", "Tìm các quán ăn ở gần đây", "Find restaurants nearby" })
+{
+    var nearbyFood = await assistant.AskMapAIAsync(new() { UserInput = text });
+    var search = JsonSerializer.SerializeToElement(nearbyFood.Action?.Value);
+    Check(nearbyFood.Action?.Type == "SEARCH_POIS" && search.GetProperty("category").GetString() == "restaurant"
+        && search.GetProperty("radius").GetInt32() == 2000 && search.GetProperty("center").ValueKind == JsonValueKind.Null,
+        "Nearby food searches require the device location and a 2 km default: " + text);
+}
+foreach (var (text, category) in new[]
+{
+    ("Đổ xăng gần đây", "fuel"), ("Rút tiền", "atm"), ("Chữa bệnh gần tôi", "hospital"), ("Đi ăn", "restaurant")
+})
+{
+    var alias = await assistant.AskMapAIAsync(new() { UserInput = text });
+    Check(alias.Action?.Type == "SEARCH_POIS" &&
+        JsonSerializer.SerializeToElement(alias.Action.Value).GetProperty("category").GetString() == category,
+        "Natural activity resolves to the matching nearby place category: " + text);
+}
 var response = await assistant.AskMapAIAsync(new() { UserInput = "tìm cây xăng gần nhất trong bán kính 2 km" });
 Check(JsonSerializer.SerializeToElement(response.Action!.Value).GetProperty("radius").GetInt32() == 2000, "Kilometers converted to meters");
 Check((await assistant.AskMapAIAsync(new() { UserInput = "cây xăng gần nhất trong bán kính 25 km" })).Action == null, "Excessive requested radius is not silently changed");

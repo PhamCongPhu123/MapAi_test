@@ -3,6 +3,8 @@ import { normalize, distanceMeters } from '../../offline/application/searchEngin
 import { utilityCategory, UTILITY_CATEGORIES, validPlace } from '../../places/application/unifiedPlace.js';
 import { suggestStop } from './stopover.js';
 
+export const NEARBY_FOOD_RADIUS = 2000;
+
 const ordinals = ['mot', 'hai', 'ba', 'tu', 'nam', 'sau', 'bay', 'tam', 'chin', 'muoi'];
 const nearMe = /^(?:vi tri (?:hien tai|cua toi)|day|toi|cho toi|gps|my location|here|me)$/;
 
@@ -144,6 +146,21 @@ export async function askMapConversation(text, state, { service, locate, languag
   const missingSearch = { message: en ? 'Search around a place first.' : 'Hãy tìm quanh một địa điểm trước khi đổi bán kính.' };
   const radius = parseRadius(text);
   const areaQuery = normalize(text.replace(/-?\d+(?:[.,]\d+)?\s*(?:km|m)\b/i, ''));
+  const simpleQuery = areaQuery
+    .replace(/^(?:(?:toi muon|hay|vui long|ban oi) )+/, '')
+    .replace(/^(?:tim(?: giup toi| cho toi)?|cho toi|co|find|show|search for) /, '')
+    .replace(/^(?:cac|nhung|mot vai|the) /, '');
+  const aroundMe = simpleQuery.match(/^(.+?) (?:nao )?(?:o )?(?:gan day|quanh day|gan toi|quanh toi|gan vi tri (?:cua toi|hien tai)|nearby|near me|around me)(?: nao)?(?: (?:trong |voi )?(?:ban kinh|pham vi|within|trong))?$/);
+  const phrase = (aroundMe?.[1] ?? simpleQuery).replace(/(cafe|restaurant|shop|station|hospital)s$/, '$1');
+  const nearbyCategory = utilityCategory(phrase);
+  const impliesNearby = ['do xang', 'rut tien', 'chua benh', 'kham benh', 'di an'].includes(phrase);
+  if ((aroundMe || impliesNearby) && nearbyCategory?.alias === phrase && nearbyCategory.id !== 'bank_atm') {
+    const defaultRadius = ['restaurant', 'cafe'].includes(nearbyCategory.id) ? NEARBY_FOOD_RADIUS : 5000;
+    return {
+      message: en ? 'Searching near your current location.' : 'Đang tìm quanh vị trí hiện tại của bạn.',
+      action: { type: 'SEARCH_POIS', value: { category: nearbyCategory.id, radius: radius ?? defaultRadius } },
+    };
+  }
   const around = areaQuery.match(/\b(?:quanh|around|near) (.+?)(?: (?:trong |voi )?(?:ban kinh|pham vi|within|trong))?$/);
   const category = around && utilityCategory(areaQuery.split(/\b(?:quanh|around|near)\b/)[0]);
   if (around && category && category.id !== 'bank_atm' && !nearMe.test(around[1]) && (offline || radius !== null)) {

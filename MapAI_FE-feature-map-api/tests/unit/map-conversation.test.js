@@ -11,6 +11,28 @@ const places = [
 ];
 const online = { mode: () => 'online' };
 const context = { search, places };
+
+test('nearby activity phrases become map searches with no fixed center', async () => {
+  for (const mode of ['online', 'offline']) {
+    for (const [text, category, radius] of [
+      ['Tìm các quán ăn ở gần đây', 'restaurant', 2000],
+      ['Tìm chỗ không hợp lệ', null, null],
+      ['Đổ xăng gần đây', 'fuel', 5000],
+      ['Rút tiền', 'atm', 5000],
+      ['Chữa bệnh gần tôi', 'hospital', 5000],
+      ['Đi ăn', 'restaurant', 2000],
+    ]) {
+      const reply = await askMapConversation(text, {}, {
+        service: { mode: () => mode },
+        ask: async () => {
+          assert.equal(category, null, 'a recognized command must not call AI');
+          return {};
+        },
+      });
+      if (category) assert.deepEqual(reply.action, { type: 'SEARCH_POIS', value: { category, radius } });
+    }
+  }
+});
 function send(text, state = context, action, service = online) {
   return askMapConversation(text, state, { service, ask: async () => {
     assert.ok(action, 'Unexpected call to the model');

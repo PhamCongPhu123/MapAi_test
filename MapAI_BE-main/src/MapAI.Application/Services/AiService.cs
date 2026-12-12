@@ -45,7 +45,7 @@ namespace MapAI.Application.Services
                 var route = MapCommandRouter.TryParse(request.UserInput);
                 var text = MapAI.Domain.Models.Places.UnifiedPlaceRules.Normalize(request.UserInput);
                 // Keep spatial constraints and references for the intent router.
-                var contextual = System.Text.RegularExpressions.Regex.IsMatch(text, @"\b(quanh|around|near|ghe|tien duong|stop at|on the way)\s+")
+                var contextual = System.Text.RegularExpressions.Regex.IsMatch(text, @"\b(?:quanh|around|near|ghe|tien duong|stop at|on the way)\s+|\b(?:gan day|gan toi|gan nhat|gan vi tri|nearby)\b")
                     || (request.HasSearchContext && System.Text.RegularExpressions.Regex.IsMatch(text, @"\b(thu|so|result|first|second|third|ban kinh|radius)\b"));
                 if (route == null && _places != null && !contextual) {
                     var named = System.Text.RegularExpressions.Regex.Match(request.UserInput.Trim(), @"^(?:please\s+)?(?<verb>find|search for|look for|directions to|navigate to|take me to|route to|get directions to)\s+(?<query>.+)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);

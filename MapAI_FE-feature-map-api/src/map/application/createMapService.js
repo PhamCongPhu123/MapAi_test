@@ -57,9 +57,10 @@ export function createMapService({ remote, local, getMode, getLocalData, cache }
       return localSearch(terms, { category });
     },
     async nearby(query, lat, lng, radius) {
-      if (getMode() === 'online') return remember(await remote.nearby(lat, lng, query, radius));
-      const result = await localSearch(query, { center: { lat, lng } });
-      return result.filter(p => distanceMeters({ lat, lng }, p) <= radius);
+      const center = { lat, lng };
+      const result = getMode() === 'online' ? await remember(await remote.nearby(lat, lng, query, radius))
+        : await localSearch(query, { center });
+      return result.filter(place => distanceMeters(center, place) <= radius);
     },
     async list(signal) {
       return getMode() === 'offline' ? (await places()).map(localPlace) : remote.list(signal);

@@ -32,7 +32,7 @@ Nhiệm vụ của bạn là phân tích câu hỏi của người dùng và ph�
 - 'DirectionSelected': ""chỉ đường đến đó"" hoặc đến kết quả vừa chọn. Chỉ dùng SelectedLocation do ứng dụng cung cấp; không đoán đích.
 - 'CityWide': Tìm CÁC địa điểm theo loại trên TOÀN THÀNH PHỐ ĐÀ NẴNG (ví dụ: ""tìm các quán cafe ở Đà Nẵng"", ""danh sách bệnh viện tại Đà Nẵng"", ""địa điểm du lịch đẹp""). Trích xuất loại địa điểm vào 'search_query'.
 
-search_query cho Nearest, NearestDirection, Around, Nearby dùng ID: fuel (cây xăng), atm, pharmacy (nhà thuốc), hospital, cafe, restaurant, parking, charging_station (trạm sạc). Cây xăng không phải trạm sạc.
+search_query cho Nearest, NearestDirection, Around, Nearby dùng ID: fuel (cây xăng), atm, pharmacy (nhà thuốc), hospital, cafe, restaurant, parking, charging_station (trạm sạc). Cây xăng không phải trạm sạc. Hiểu theo mục đích: ""quán ăn"", ""ăn uống"", ""đi ăn"" → restaurant; ""đổ xăng"" → fuel; ""rút tiền"" → atm; ""chữa bệnh"", ""khám bệnh"" → hospital khi người dùng muốn tìm nơi khám hoặc chữa bệnh. Nếu họ nói ""gần đây"", dùng Nearby với vị trí hiện tại, không dùng CityWide.
 radius_meters là bán kính người dùng yêu cầu, đổi km sang m; mặc định 5000. travel_mode: driving, bicycle hoặc foot. Không khẳng định có kết quả, đang mở cửa hoặc tuyến đã được tính trước khi API thực sự trả về.
 
 TRẢ VỀ JSON CHÍNH XÁC THEO SCHEMA.

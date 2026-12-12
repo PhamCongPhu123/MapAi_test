@@ -137,6 +137,16 @@ test('offline chat finds a café around VKU and routes from campus', async ({ pa
   checkOffline();
 });
 
+test('offline nearby food uses the device location at VKU', async ({ page, context }, info) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 15.9750405, longitude: 108.25236025 });
+  const { send, checkOffline } = await offlineChat(page, context, info);
+  await send('Tìm quán ăn gần đây trong bán kính 1 km');
+  await expect(page.getByText(/Tìm thấy 1 địa điểm trong bán kính 1 km\./)).toBeVisible();
+  await expect(page.locator('#map-chat article')).toContainText('Bánh bèo sũa dâu nành');
+  checkOffline();
+});
+
 test('offline chat waits for approval before drawing a stopover route', async ({ page, context }, info) => {
   const { send, checkOffline } = await offlineChat(page, context, info);
   await send('Từ Cầu Rồng đến biển Mỹ Khê, ghé một quán mì Quảng trên đường.');

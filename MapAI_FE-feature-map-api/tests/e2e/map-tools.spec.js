@@ -83,6 +83,29 @@ test('denied GPS does not fall back to stale stored position or call nearest API
   expect(state.searches).toHaveLength(0);
 });
 
+test('food chip and nearby chat both use fresh GPS and exclude distant restaurants', async ({ page, context }) => {
+  const state = await setup(page, context);
+  state.search.places = [
+    { id: 'osm:node:1', name: 'Quán Trong Vùng', lat: 16.061, lng: 108.221, source: 'openstreetmap', category: 'restaurant' },
+    { id: 'osm:node:2', name: 'Quán Ngoài Vùng', lat: 16.12, lng: 108.22, source: 'openstreetmap', category: 'restaurant' },
+  ];
+  await ask(page, 'Tìm các quán ăn ở gần đây');
+  await expect(page.getByText(/Tìm thấy 1 địa điểm trong bán kính 2 km\./)).toBeVisible();
+  await expect(page.locator('#map-chat article')).toHaveCount(1);
+  await expect(page.locator('.maplibregl-marker[aria-label="Quán Ngoài Vùng"]')).toHaveCount(0);
+  expect(state.chats).toHaveLength(0);
+
+  await page.getByRole('button', { name: 'Đóng trợ lý AI' }).click();
+  await context.setGeolocation({ latitude: 16.12, longitude: 108.22 });
+  await page.getByRole('button', { name: 'Ăn uống', exact: true }).click();
+  await expect(page.locator('.maplibregl-marker[aria-label="Quán Ngoài Vùng"]')).toHaveCount(1);
+  await expect(page.locator('.maplibregl-marker[aria-label="Quán Trong Vùng"]')).toHaveCount(0);
+  expect(state.searches.map(url => Object.fromEntries(url.searchParams))).toEqual([
+    { lat: '16.06', lng: '108.22', category: 'restaurant', radius: '2000' },
+    { lat: '16.12', lng: '108.22', category: 'restaurant', radius: '2000' },
+  ]);
+});
+
 test('named-center search uses geocoded center rather than requesting user GPS', async ({ page, context }) => {
   const state = await setup(page, context);
   state.action = { type: 'SEARCH_POIS', value: { category: 'cafe', radius: 2000, center: { name: 'Cầu Rồng', lat: 16.061, lng: 108.227 } } };
