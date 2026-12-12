@@ -3,17 +3,16 @@ import { useI18n } from '../i18n/useI18n'
 import { ArrowUpRight, CalendarCheck, CalendarDays, Download, Landmark, Pencil, Trash2, Utensils, Waves } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { hasCloudApi } from '../config/platform'
 import { isOffline, useNetworkStatus } from '../offline/network'
-import { getDeviceLocation } from '../services/deviceLocation'
 import { deviceTripOwner, generateTrip } from '../features/trip-planner/api'
 import { formatDong, GRAPH_ID } from '../features/trip-planner/config'
-import { routeTripLeg } from '../features/trip-planner/routing'
+import { tripDayIndex, tripSearch } from '../features/trip-planner/mapTrip'
 import { changeTrip, saveGeneratedTrip, tripDb } from '../features/trip-planner/storage'
 import { ensureTripGraph } from '../features/trip-planner/sync'
 import TripPreferenceForm from '../features/trip-planner/TripPreferenceForm'
-import TripRouteDialog from '../features/trip-planner/TripRouteDialog'
 import TripTimeline from '../features/trip-planner/TripTimeline'
 import './TripPlanner.css'
 
@@ -61,15 +60,6 @@ function TripSamples({ generating, onSelect }) {
       {generating && <p role="status" className="planner-muted">{t("Đang chọn các điểm ghé phù hợp với nhu cầu của bạn.")}</p>}
     </>
   )
-}
-
-async function currentPosition() {
-  try {
-    const { coords } = await getDeviceLocation()
-    return { name: 'Vị trí của tôi', lat: coords.latitude, lng: coords.longitude }
-  } catch {
-    throw new Error('Chưa xác định được vị trí. Hãy kiểm tra quyền định vị.')
-  }
 }
 
 function SavedTrips({ trips, activeId, ownerId, onSelect }) {
@@ -161,6 +151,8 @@ function TripTitle({ trip, onDelete, onRename, graphReady }) {
 
 export default function TripPlanner() {
   const { t } = useI18n()
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
   const { user } = useAuth()
   const ownerId = user?.id ?? null
   const signedIn = Boolean(ownerId && ownerId === deviceTripOwner())
@@ -183,16 +175,15 @@ export default function TripPlanner() {
   const trips = saved?.trips ?? []
   const graph = saved?.graph
   const [preferences, setPreferences] = useState(defaultPreferences)
-  const [selected, setSelected] = useState(null)
+  const selected = params.get('tripId')
   const active = trips.find(trip => trip.id === selected) ?? trips[0]
+  const day = tripDayIndex(params.get('day'), active?.plan.days.length ?? 0)
   const itinerary = useRef(null)
   const sidebar = useRef(null)
   const [generating, setGenerating] = useState(false)
   const [generateError, setGenerateError] = useState('')
   const controller = useRef(null)
-  const [route, setRoute] = useState(null)
   const [routeError, setRouteError] = useState('')
-  const [routing, setRouting] = useState(false)
   const [downloading, setDownloading] = useState(false)
 
   useEffect(() => () => controller.current?.abort(), [])
@@ -214,7 +205,7 @@ export default function TripPlanner() {
       const result = await generateTrip(preferences, request.signal, ownerId)
       if (deviceTripOwner() !== ownerId) throw new Error("Tài khoản đã đổi. Hãy tạo lại lịch trình.")
       const savedId = await saveGeneratedTrip(ownerId, result)
-      setSelected(savedId)
+      selectTrip(savedId)
     } catch (error) {
       setGenerateError(request.signal.aborted
         ? "Hết thời gian tạo lịch trình. Hãy thử lại."
@@ -244,25 +235,9 @@ export default function TripPlanner() {
     }
   }
 
-  async function openRoute(stops) {
-    if (!graph || routing) return
-    setRouteError('')
-    setRouting(true)
-    try {
-      const points = stops.length === 1 ? [await currentPosition(), ...stops] : stops
-      const legs = points.slice(1).map((place, index) => routeTripLeg(graph, points[index], place))
-      setRoute({ ownerId, places: points, legs })
-    } catch (error) {
-      setRouteError(error.message)
-    } finally {
-      setRouting(false)
-    }
-  }
-
   function selectTrip(id) {
-    setSelected(id)
+    setParams({ tripId: id, day: '1' }, { replace: true, preventScrollReset: true })
     setRouteError('')
-    setRoute(null)
   }
 
   return (
@@ -281,7 +256,7 @@ export default function TripPlanner() {
             {saved?.error && <p className="planner-error" role="alert">{t(saved.error)}</p>}
             {active ? (
               <>
-                <TripTitle key={active.id} trip={active} graphReady={Boolean(graph)}
+                <TripTitle key={'title-' + active.id} trip={active} graphReady={Boolean(graph)}
                   onRename={(name) => changeTrip(ownerId, active.id, name)}
                   onDelete={() => changeTrip(ownerId, active.id, null)} />
                 {saved.sync?.error ? (
@@ -298,17 +273,14 @@ export default function TripPlanner() {
                     </button>
                   </div>
                 )}
-                {routing && <p className="planner-muted" role="status">{t("Đang tính đường đi bộ…")}</p>}
                 {routeError && <p className="planner-error" role="alert">{t(routeError)}</p>}
-                <TripTimeline key={active.id} plan={active.plan} graphReady={Boolean(graph) && !routing}
-                  onRoute={openRoute} />
+                <TripTimeline key={'timeline-' + active.id} plan={active.plan} day={day}
+                  onDayChange={index => setParams({ tripId: active.id, day: String(index + 1) }, { replace: true, preventScrollReset: true })}
+                  onRoute={stop => navigate('/map' + tripSearch(active.id, day, stop))} />
               </>
             ) : <TripSamples generating={generating} onSelect={useSample} />}
           </section>
         </div>
-        {route?.ownerId === ownerId && graph && (
-          <TripRouteDialog graph={graph} route={route} onClose={() => setRoute(null)} />
-        )}
       </div>
     </div>
   )

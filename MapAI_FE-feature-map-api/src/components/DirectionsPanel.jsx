@@ -222,7 +222,7 @@ const DirectionsPanel = ({
               }}>{point.name}</button>)}
             </div>
             {routeInfo?.stop && <p className="px-5 pt-3 text-sm font-semibold text-amber-200">{t('Điểm ghé')} · {routeInfo.stop.name}</p>}
-            {routeInfo?.notice && <p className="px-5 py-3 text-xs text-amber-200" role="status">{routeInfo.notice}</p>}
+            {routeInfo?.notice && <p className="px-5 py-3 text-xs text-amber-200" role="status">{t(routeInfo.notice)}</p>}
             <div className="flex-1 overflow-y-auto custom-scrollbar relative min-h-[100px] bg-slate-900/30 transition-all">
               <AnimatePresence mode="wait">
                 {activeInput ? (
@@ -302,7 +302,7 @@ const DirectionsPanel = ({
                       </div>
                     </div>
                   </motion.div>
-                ) : <div className="h-40 flex flex-col items-center justify-center grayscale opacity-30"><Navigation className="text-white mb-4 animate-bounce" size={40} /><p className="text-[11px] font-black uppercase tracking-[0.4em]">{t("Chọn điểm đến")}</p></div>}
+                ) : <div className="h-40 flex flex-col items-center justify-center grayscale opacity-30"><Navigation className="text-white mb-4 animate-bounce" size={40} /><p className="text-[11px] font-black uppercase tracking-[0.4em]">{t(destination ? "Chọn điểm xuất phát" : "Chọn điểm đến")}</p></div>}
               </AnimatePresence>
             </div>
           </div>

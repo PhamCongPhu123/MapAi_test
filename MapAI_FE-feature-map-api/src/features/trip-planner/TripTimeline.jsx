@@ -1,13 +1,12 @@
 import { useI18n } from '../../i18n/useI18n'
 import { Camera, Footprints, Landmark, Leaf, Map, MapPin, Trees, Utensils } from 'lucide-react'
-import { useState } from 'react'
+import { toLngLat } from '../../utils/mapCoordinates'
 import { formatDistance, formatDong, formatTime, SLOTS, walkingMinutes } from './config'
 
 const icons = { food: Utensils, nature: Trees, photos: Camera, culture: Landmark, relax: Leaf }
 
-export default function TripTimeline({ plan, graphReady, onRoute }) {
+export default function TripTimeline({ plan, day, onDayChange, onRoute }) {
   const { t } = useI18n()
-  const [day, setDay] = useState(0)
   const stops = plan.days[day].stops
   const dayMeters = stops.reduce((sum, stop) => sum + (stop.walkMeters ?? 0), 0)
 
@@ -17,12 +16,12 @@ export default function TripTimeline({ plan, graphReady, onRoute }) {
         <div className="planner-day-switch" role="group" aria-label={t("Chọn ngày trong lịch trình")}>
           {plan.days.map((_, index) => (
             <button type="button" className="planner-choice" key={index}
-              aria-pressed={day === index} onClick={() => setDay(index)}>{t("Ngày {number}", { number: index + 1 })}</button>
+              aria-pressed={day === index} onClick={() => onDayChange(index)}>{t("Ngày {number}", { number: index + 1 })}</button>
           ))}
         </div>
-        <button className="planner-button feature-secondary" type="button" disabled={!graphReady}
-          onClick={() => onRoute(stops.map(stop => stop.place))}>
-          <Map size={16} aria-hidden="true" /> {t("Lộ trình ngày")} </button>
+        <button className="planner-button feature-secondary" type="button" disabled={!stops.some(stop => toLngLat(stop.place))}
+          onClick={() => onRoute()}>
+          <Map size={16} aria-hidden="true" /> {t("Xem ngày trên MapAI")} </button>
       </div>
       <p className="planner-day-total">
         <Footprints size={17} aria-hidden="true" />
@@ -58,10 +57,10 @@ export default function TripTimeline({ plan, graphReady, onRoute }) {
                 <p className="planner-reason">{stop.reason}</p>
                 <div className="planner-stop-actions">
                   <span>{t("{minutes} phút · {cost}/người", { minutes: stop.minutes, cost: formatDong(stop.costVnd) })}</span>
-                  <button className="planner-button feature-secondary" type="button" disabled={!graphReady}
-                    onClick={() => onRoute(index === 0 ? [stop.place] : [stops[index - 1].place, stop.place])}>
+                  <button className="planner-button feature-secondary" type="button" disabled={!toLngLat(stop.place)}
+                    onClick={() => onRoute(index)}>
                     <Footprints size={16} aria-hidden="true" />
-                    {index === 0 ? t("Từ vị trí của tôi") : t("Chỉ đường chặng này")}
+                    {t("Chỉ đường chặng này")}
                   </button>
                 </div>
               </article>

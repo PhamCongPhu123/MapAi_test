@@ -53,3 +53,54 @@ test('SOS keeps manual addresses and can save a map pin without address text', a
   await page.getByRole('button', { name: 'Phóng to toàn màn hình' }).click();
   await expect(page.getByRole('dialog')).toContainText(coordinates);
 });
+
+test('a saved itinerary opens its walking leg in MapAI and keeps other stops available', async ({ page, context }) => {
+  const nodes = [[108.22, 16.06], [108.225, 16.062], [108.229, 16.063]];
+  const stop = (name, index) => ({
+    slot: index, minutes: 45, costVnd: 0, reason: 'Điểm tham quan', walkMeters: index ? 600 : null,
+    place: { id: 'stop-' + index, name, lng: nodes[index][0], lat: nodes[index][1], kind: 'culture', source: 'MapAI' },
+  });
+  const generate = {
+    graph: { id: 'danang-walking', downloadedAt: '2026-10-10T00:00:00Z', nodes, roads: [{ name: 'Đường Bạch Đằng', nodes: [0, 1, 2] }] },
+    plan: { title: 'Chuyến đi thử nghiệm', travelers: 2, budgetVnd: 800000, days: [
+      { stops: [stop('Bảo tàng Chăm', 0), stop('Cầu Rồng', 1), stop('Chợ Hàn', 2)] },
+      { stops: [stop('Bờ sông Hàn', 0), stop('Bảo tàng Đà Nẵng', 2)] },
+    ] },
+  };
+  await page.addInitScript(() => localStorage.setItem('accessToken', `header.${btoa(JSON.stringify({ sub: 'trip-test' }))}.signature`));
+  await mockStreetTiles(page);
+  const calls = [];
+  await page.route('**/api/v1/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    calls.push(path);
+    const response = path.endsWith('/auth/me') ? { id: 'trip-test', fullName: 'Travel Test', role: 'User' }
+      : path.endsWith('/trip-planner/generate') ? generate
+      : path.endsWith('/trip-planner/sync') ? { ownerId: 'trip-test', trips: [] } : [];
+    return route.fulfill({ json: response, headers: { 'access-control-allow-origin': '*' } });
+  });
+  await page.goto('/trip-planner');
+  await page.getByRole('button', { name: 'Tạo lịch trình AI' }).click();
+  await page.locator('.planner-stop').nth(1).getByRole('button', { name: 'Chỉ đường chặng này' }).click();
+  await expect(page).toHaveURL(/\/map\?tripId=.+&day=1&stop=2$/);
+  await expect(page.getByText('Tuyến đi bộ từ mạng đường đã lưu.', { exact: false })).toBeVisible();
+  await expect(page.getByPlaceholder('Chọn điểm xuất phát...')).toHaveValue('Bảo tàng Chăm');
+  await expect(page.locator('.trip-map-pin')).toHaveCount(3);
+  await expect(page.locator('.trip-map-pin[aria-current="step"]')).toHaveText('2');
+  await context.setOffline(true);
+  await expect(page.locator('.map-page')).toHaveAttribute('data-map-mode', 'offline');
+  await page.getByRole('button', { name: 'Chặng tiếp theo', exact: true }).click();
+  await expect(page.getByPlaceholder('Chọn điểm xuất phát...')).toHaveValue('Cầu Rồng');
+  await expect(page.locator('.trip-map-pin[aria-current="step"]')).toHaveText('3');
+  await expect(page.getByText('Tuyến đi bộ từ mạng đường đã lưu.', { exact: false })).toBeVisible();
+  await context.setOffline(false);
+
+  await page.getByRole('button', { name: 'Ngày tiếp theo', exact: true }).click();
+  await expect(page).toHaveURL(/\/map\?tripId=.+&day=2$/);
+  await expect(page.locator('.trip-map-pin')).toHaveCount(2);
+  await expect(page.locator('.trip-map-pin[aria-current="step"]')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.trip-map-pin')).toHaveCount(2);
+  await page.getByRole('link', { name: 'Quay lại lịch trình' }).click();
+  await expect(page.getByRole('button', { name: 'Ngày 2', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  expect(calls.filter(path => path.endsWith('/map/direction'))).toEqual([]);
+});

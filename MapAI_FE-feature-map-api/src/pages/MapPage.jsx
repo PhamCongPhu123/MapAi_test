@@ -21,6 +21,9 @@ import { useMapSession } from '../map/presentation/useMapSession';
 import { useAuth } from '../hooks/useAuth';
 import OfflineDataModal from '../features/offline/OfflineDataModal';
 import SavedPlacesDialog from '../map/presentation/SavedPlacesDialog';
+import { useTripMap } from '../features/trip-planner/useTripMap';
+import { tripMapRoute, tripSearch } from '../features/trip-planner/mapTrip';
+import TripMapToolbar from '../features/trip-planner/TripMapToolbar';
 import '../design-system/offline.css';
 
 const NearbyPassport = lazy(() => import('../features/travel-passport/NearbyPassport'));
@@ -31,6 +34,8 @@ const MapPage = () => {
   const location = useLocation();
   const { service, mode, resource, network, hasApi, ready } = useMapSession();
   const { user, isLoading: authLoading } = useAuth();
+  const tripMap = useTripMap(user?.id, new URLSearchParams(location.search));
+  const { trip, tripId, dayIndex, stops, active, graph } = tripMap;
   const [dataOpen, setDataOpen] = useState(false);
   const [savedOpen, setSavedOpen] = useState(false);
   const closeData = useCallback(() => setDataOpen(false), []);
@@ -56,6 +61,48 @@ const MapPage = () => {
   const chatScrollRef = useRef(null);
   const mapRef = useRef(null);
   const lastAiPlace = useRef(null);
+  const appliedTripLeg = useRef(null);
+
+  const openTripLeg = useCallback(() => {
+    if (!active || !trip) return;
+    const origin = stops.find(stop => stop.index === active.index - 1)?.place ?? null;
+    const resolveRoute = async (start, end, travelMode) => {
+      if (graph && travelMode === 'foot') {
+        try {
+          return tripMapRoute(graph, start, end);
+        } catch {
+          // The trip graph may not cover the user's current location.
+        }
+      }
+      return service.route(start, end, travelMode);
+    };
+    setIsChatCollapsed(true);
+    mapRef.current?.setDirections(origin, active.place, 'foot', null, resolveRoute);
+  }, [active, trip, stops, graph, service]);
+  const previousTripStop = active && stops.find(stop => stop.index === active.index - 1);
+  const tripLegKey = active && trip
+    ? JSON.stringify([trip.ownerId, trip.id, dayIndex, active.index, active.coordinates, previousTripStop?.coordinates])
+    : null;
+  useEffect(() => {
+    if (tripLegKey === appliedTripLeg.current) return;
+    const previous = appliedTripLeg.current;
+    appliedTripLeg.current = tripLegKey;
+    if (tripLegKey) openTripLeg();
+    else if (previous) mapRef.current?.clearDirections();
+  }, [tripLegKey, openTripLeg]);
+
+  const selectTripMap = useCallback((id, day, stop) => {
+    const target = tripSearch(id, day, stop);
+    if (target === location.search) {
+      if (stop != null) openTripLeg();
+      else mapRef.current?.clearDirections();
+    } else {
+      navigate('/map' + target, { replace: true });
+    }
+  }, [navigate, location.search, openTripLeg]);
+  const selectTripStop = useCallback(index => {
+    if (trip) selectTripMap(trip.id, dayIndex, index);
+  }, [trip, dayIndex, selectTripMap]);
   const resetConversation = useCallback(() => {
     conversation.current = {};
     localContext.current = {};
@@ -466,7 +513,7 @@ const MapPage = () => {
   };
 
   return (
-    <div data-map-mode={mode} className="map-page flex h-dvh w-full bg-[#0a0a0a] text-gray-100 overflow-hidden relative">
+    <div data-map-mode={mode} data-trip-navigation={trip && isNavigating ? 'active' : undefined} className="map-page flex h-dvh w-full bg-[#0a0a0a] text-gray-100 overflow-hidden relative">
 
       {/* --- PHẦN BẢN ĐỒ --- */}
       <motion.div
@@ -474,7 +521,11 @@ const MapPage = () => {
         animate={{ width: isMobile ? '100%' : (isNavigating ? 'calc(100% - 80px)' : (isChatCollapsed ? '100%' : '70%')) }}
         onPointerDownCapture={voice.assistant.stopSpeaking} className="relative shrink-0 h-full bg-[#121212] overflow-hidden"
       >
-        {!isNavigating && (
+        {tripId ? (
+          <div className="map-search absolute z-[110]">
+            <TripMapToolbar key={location.search} tripMap={tripMap} onSelect={selectTripMap} />
+          </div>
+        ) : !isNavigating && (
           <div className="map-search absolute top-6 left-6 z-[60] flex flex-col gap-4">
             <div className="flex items-center gap-2 md:gap-4 min-w-0">
               <motion.button aria-label={t('Về trang chủ')} onClick={() => navigate('/')} className="shrink-0 p-3 bg-white/10 backdrop-blur-md rounded-full border border-white/10 hover:bg-white/20 transition-all shadow-xl group">
@@ -518,6 +569,8 @@ const MapPage = () => {
           isNavigating={isNavigating}
           setIsNavigating={setIsNavigating}
           onLocationFound={handleLocationFound}
+          tripOverlay={tripMap.overlay}
+          onSelectTripStop={selectTripStop}
         />
         {passportFix && !isDirectionsMode && !isNavigating && (!isMobile || isChatCollapsed) && (
           <Suspense fallback={null}>

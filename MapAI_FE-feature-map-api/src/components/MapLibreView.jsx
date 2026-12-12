@@ -54,7 +54,7 @@ function BasemapSelector({ value, providers, onSelect }) {
   </label>;
 }
 
-const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigating, setIsNavigating, onLocationFound, mapService, mode, offlineResource, onOpenOfflineData }) => {
+const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigating, setIsNavigating, onLocationFound, mapService, mode, offlineResource, onOpenOfflineData, tripOverlay, onSelectTripStop }) => {
   const { t } = useI18n();
   const { data: localData, status: packageStatus, progress: packageProgress, error: packageError, sync: installPackage } = offlineResource;
   const needsOfflinePackage = mode === 'offline' && !localData;
@@ -101,6 +101,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
   const [directionSession, setDirectionSession] = useState(0);
   const preparedRoute = useRef(null);
   const stopover = useRef(null);
+  const routeOverride = useRef(null);
   const [contributionDraft, setContributionDraft] = useState(null);
   const [isPickingLocation, setIsPickingLocation] = useState(false);
   const pickingRef = useRef(false);
@@ -377,6 +378,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
       setSelectedPlace(null);
     },
     clearDirections: () => {
+      routeOverride.current = null;
       stopover.current = null;
       clearRoute();
       preparedRoute.current = null;
@@ -385,10 +387,14 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
       setInitialOrigin(null);
       setInitialDestination(null);
     },
-    setDirections: (origin, destination, mode = 'driving', route = null) => {
+    setDirections: (origin, destination, mode = 'driving', route = null, resolveRoute = null) => {
+      clearRoute();
+      routeOverride.current = resolveRoute;
       stopover.current = route?.stop || null;
-      preparedRoute.current = { sourceMode: mapService.mode(), key: `${origin.lng},${origin.lat}|${destination.lng},${destination.lat}|${mode}`, route };
-      setInitialOrigin({ ...origin, name: origin.name || 'Vị trí của tôi' });
+      preparedRoute.current = origin && route
+        ? { sourceMode: mapService.mode(), key: `${origin.lng},${origin.lat}|${destination.lng},${destination.lat}|${mode}`, route }
+        : null;
+      setInitialOrigin(origin ? { ...origin, name: origin.name || 'Vị trí của tôi' } : null);
       setInitialDestination(destination);
       setInitialTravelMode(mode);
       setDirectionSession(session => session + 1);
@@ -431,6 +437,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
     setIsLocating(true);
     setLocationIssue(null);
 
+    const startingRoute = routeRequest.current;
     const loadingId = addToast("Đang xác định vị trí của bạn...", "loading", Infinity);
     try {
         const position = await getDeviceLocation();
@@ -453,7 +460,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
         sessionStorage.setItem('user_location', JSON.stringify(locData));
         
         if (onLocationFound) onLocationFound(locData);
-        if (isForce) setInitialOrigin(locData);
+        if (isForce && startingRoute === routeRequest.current) setInitialOrigin(locData);
 
         addToast("Đã định vị thành công!", "success");
         return locData;
@@ -637,6 +644,44 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
 
   useEffect(() => {
     const currentMap = map.current;
+    if (!isLoaded || !currentMap || !tripOverlay) return;
+    const { stops, lines, activeIndex } = tripOverlay;
+    const id = 'trip-day-routes';
+    if (lines.length) {
+      currentMap.addSource(id, { type: 'geojson', data: { type: 'FeatureCollection', features: lines } });
+      currentMap.addLayer({ id, type: 'line', source: id, layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': '#8b5cf6', 'line-opacity': .55, 'line-width': 4 } },
+        currentMap.getLayer('route-line') ? 'route-line' : undefined);
+    }
+    const markers = stops.map(({ coordinates, index, place }) => {
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = 'trip-map-pin';
+      pin.textContent = String(index + 1);
+      pin.setAttribute('aria-label', `${index + 1}. ${place.name}`);
+      if (index === activeIndex) pin.setAttribute('aria-current', 'step');
+      pin.addEventListener('click', event => {
+        event.stopPropagation();
+        onSelectTripStop(index);
+      });
+      return new maplibregl.Marker({ element: pin, anchor: 'bottom' }).setLngLat(coordinates).addTo(currentMap);
+    });
+    if (stops.length) {
+      const points = activeIndex === null ? stops : stops.filter(stop => stop.index === activeIndex);
+      const bounds = points.reduce((area, stop) => area.extend(stop.coordinates), new maplibregl.LngLatBounds());
+      if (!bounds.isEmpty()) currentMap.fitBounds(bounds, { padding: 68, maxZoom: 15, duration: 650 });
+    }
+    return () => {
+      markers.forEach(marker => marker.remove());
+      if (map.current === currentMap) {
+        if (currentMap.getLayer(id)) currentMap.removeLayer(id);
+        if (currentMap.getSource(id)) currentMap.removeSource(id);
+      }
+    };
+  }, [isLoaded, styleRevision, tripOverlay, onSelectTripStop]);
+
+  useEffect(() => {
+    const currentMap = map.current;
     if (!isLoaded || !routeInfo?.geometry || !currentMap || !styleReady.current || currentMap.getSource('route')) return;
     currentMap.addSource('route', { type: 'geojson', data: { type: 'Feature', geometry: routeInfo.geometry } });
     currentMap.addLayer({ id: 'route-line', type: 'line', source: 'route', paint: { 'line-color': '#3b82f6', 'line-width': 6 } });
@@ -657,6 +702,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
   }, [searchParams, isLoaded, openStoredPlace]);
 
   const handleStartDirectionsFromPanel = useCallback((place) => {
+    routeOverride.current = null;
     stopover.current = null;
     preparedRoute.current = null;
     const savedLoc = sessionStorage.getItem('user_location');
@@ -693,7 +739,8 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
       } else if (stopover.current) {
         route = await routeVia(mapService, origin, stopover.current, destination, travelMode);
       } else {
-        route = await mapService.route(origin, destination, travelMode);
+        const resolveRoute = routeOverride.current ?? mapService.route;
+        route = await resolveRoute(origin, destination, travelMode);
       }
       if (requestId !== routeRequest.current || requestMode !== mapService.mode()) { removeToast(loadingToastId); return; }
       preparedRoute.current = null;
@@ -719,8 +766,9 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
       }
 
       const bounds = route.geometry.coordinates.reduce((acc, coord) => acc.extend(coord), new maplibregl.LngLatBounds(route.geometry.coordinates[0], route.geometry.coordinates[0]));
-      map.current.fitBounds(bounds, { 
-        padding: 100, 
+      const compactTrip = routeOverride.current && window.matchMedia('(max-width: 1023px)').matches;
+      map.current.fitBounds(bounds, {
+        padding: compactTrip ? { top: 90, right: 54, bottom: Math.round(map.current.getContainer().clientHeight * .43) + 55, left: 38 } : 100,
         duration: 1000,
         pitch: map.current.getPitch() // Giữ nguyên độ nghiêng hiện tại
       });
@@ -760,7 +808,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
   }, [setIsDirectionsMode, setInitialDestination]);
 
   useEffect(() => {
-    if (isDirectionsMode && !initialOrigin && !isNavigating) {
+    if (isDirectionsMode && !initialOrigin && !isNavigating && !routeOverride.current) {
       const savedLoc = sessionStorage.getItem('user_location');
       if (savedLoc) {
         setInitialOrigin(JSON.parse(savedLoc));
@@ -771,8 +819,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
   return (
     <div role="region" aria-label="Bản đồ OpenFreeMap" aria-busy={!basemapReady} className="relative w-full h-full bg-[#0f172a] overflow-hidden">
       <div ref={mapContainer} className="absolute inset-0 w-full h-full" />
-      <AnimatePresence>
-        {isDirectionsMode && (
+      {isDirectionsMode && (
           <DirectionsPanel 
             key={directionSession}
             mapService={mapService} mode={mode}
@@ -788,8 +835,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
             onBack={() => mapRef.current?.clearDirections()}
             onRouteSelected={handleRouteSelected}
           />
-        )}
-      </AnimatePresence>
+      )}
       <AnimatePresence>
         {selectedPlace && (
           <PlaceDetailPanel 

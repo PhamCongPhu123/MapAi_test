@@ -127,7 +127,7 @@ function walkingSteps(path, nodes, roads, best) {
       last.meters += length
     } else {
       const instruction = i === 1 ? 'Đi theo' : turn > 40 ? 'Rẽ phải vào' : turn < -40 ? 'Rẽ trái vào' : 'Đi tiếp theo'
-      steps.push({ instruction, road: name, meters: length })
+      steps.push({ instruction, road: name, meters: length, location: nodes[from] })
     }
   }
   return steps
