@@ -221,6 +221,7 @@ const DirectionsPanel = ({
                 setOrigin(point); setOriginQuery(point.name); setActiveInput(null);
               }}>{point.name}</button>)}
             </div>
+            {routeInfo?.stop && <p className="px-5 pt-3 text-sm font-semibold text-amber-200">{t('Điểm ghé')} · {routeInfo.stop.name}</p>}
             {routeInfo?.notice && <p className="px-5 py-3 text-xs text-amber-200" role="status">{routeInfo.notice}</p>}
             <div className="flex-1 overflow-y-auto custom-scrollbar relative min-h-[100px] bg-slate-900/30 transition-all">
               <AnimatePresence mode="wait">

@@ -92,3 +92,45 @@ test('simulation keeps the same map and deleting/reinstalling the package preser
   await saved.getByRole('button', { name: 'Đã lưu (1)', exact: true }).click();
   await expect(saved.getByRole('button', { name: 'Chi tiết Mì Quảng Bà Mua', exact: true })).toBeVisible();
 });
+
+async function offlineChat(page, context, info) {
+  const calls = await setupMap(page);
+  await readyMap(page);
+  await context.setOffline(true);
+  await expect(page.getByTestId('map-status')).toContainText('Offline');
+  const before = calls.length;
+  if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Mở trợ lý AI', exact: true }).click();
+  const send = async text => {
+    await page.getByRole('textbox', { name: 'Hỏi trợ lý MapAI', exact: true }).fill(text);
+    await page.getByRole('button', { name: 'Gửi câu hỏi', exact: true }).click();
+  };
+  return { send, checkOffline: () => expect(calls.length).toBe(before) };
+}
+
+test('multi-turn offline chat updates radius, rejects a missing result, then routes locally', async ({ page, context }, info) => {
+  const { send, checkOffline } = await offlineChat(page, context, info);
+  await send('Tìm quán cà phê quanh Cầu Rồng trong bán kính 2 km.');
+  await expect(page.getByText(/Có 2 kết quả .*2000 m/)).toBeVisible();
+  await send('Thu hẹp còn 1 km.');
+  await expect(page.getByText(/Có 1 kết quả .*1000 m/)).toBeVisible();
+  await send('Chỉ đường đi bộ tới quán thứ hai.');
+  await expect(page.getByText(/Danh sách hiện có 1 kết quả/)).toBeVisible();
+  await send('Mở rộng thành 1,6 km');
+  await expect(page.getByText(/Có 2 kết quả .*1600 m/)).toBeVisible();
+  await send('Chỉ đường đi bộ tới quán thứ hai.');
+  await expect(page.getByText(/Bạn muốn xuất phát từ đâu để đến Long Cà Phê/)).toBeVisible();
+  await send('Từ Cầu Rồng');
+  await expect(page.getByRole('region', { name: 'Kết quả chỉ đường' })).toBeVisible();
+  checkOffline();
+});
+
+test('offline chat waits for approval before drawing a stopover route', async ({ page, context }, info) => {
+  const { send, checkOffline } = await offlineChat(page, context, info);
+  await send('Từ Cầu Rồng đến biển Mỹ Khê, ghé một quán mì Quảng trên đường.');
+  await expect(page.getByText(/Ghé Mì Quảng .*phút/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Kết quả chỉ đường' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await expect(page.getByText(/Điểm ghé · Mì Quảng/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Kết quả chỉ đường' })).toBeVisible();
+  checkOffline();
+});

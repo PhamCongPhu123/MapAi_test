@@ -92,6 +92,27 @@ Check((await assistant.AskMapAIAsync(new() { UserInput = "complex unsupported ac
 ai.Json = """{"category":"action_map","action_type":"Around","search_query":"fuel"}""";
 Check((await assistant.AskMapAIAsync(new() { UserInput = "complex missing named center" })).Action == null, "Missing named center is clarified instead of silently using GPS");
 
+ai.Json = """{"category":"action_map","action_type":"RefineRadius","radius_meters":500}""";
+var followup = new AiRequest { UserInput = "Trong vòng nửa cây số thôi nhé" };
+Check((await assistant.AskMapAIAsync(followup)).Action == null, "A stale chat history cannot restore a cleared search");
+followup.HasSearchContext = true;
+response = await assistant.AskMapAIAsync(followup);
+Check(response.Action?.Type == "REFINE_RADIUS" && JsonSerializer.SerializeToElement(response.Action.Value).GetProperty("radius").GetInt32() == 500, "Refinement carries only the new radius");
+ai.Json = """{"category":"action_map","action_type":"RefineRadius","radius_meters":23000}""";
+Check((await assistant.AskMapAIAsync(followup)).Action == null, "Reject unbounded model refinement");
+ai.Json = """{"category":"action_map","action_type":"DirectionResult","result_index":2,"travel_mode":"foot"}""";
+followup.UserInput = "Dẫn mình đi bộ tới quán đứng thứ hai nhé";
+response = await assistant.AskMapAIAsync(followup);
+Check(response.Action?.Type == "ROUTE_RESULT" && JsonSerializer.SerializeToElement(response.Action.Value).GetProperty("index").GetInt32() == 2 && response.Action.Destination == null, "Ordinal uses the client list, not model coordinates");
+ai.Json = """{"category":"action_map","action_type":"DirectionResult","result_index":0}""";
+Check((await assistant.AskMapAIAsync(followup)).Action == null, "Ordinal must be one-based");
+
+ai.Json = """{"category":"action_map","action_type":"SuggestStop","reference_location":"Cầu Rồng","target_location":"Biển Mỹ Khê","search_query":"mì Quảng"}""";
+response = await assistant.AskMapAIAsync(new() { UserInput = "Mình đi từ Cầu Rồng ra biển Mỹ Khê, tiện đường muốn ăn mì Quảng" });
+Check(response.Action?.Type == "SUGGEST_STOP" && JsonSerializer.SerializeToElement(response.Action.Value).GetProperty("mode").GetString() == "foot", "Stopover requires preview, defaults to walking");
+ai.Json = """{"category":"action_map","action_type":"SuggestStop","search_query":"mì Quảng"}""";
+Check((await assistant.AskMapAIAsync(followup)).Action == null, "Incomplete stopover does not guess endpoints");
+
 var handler = new OverpassHandler();
 using var http = new HttpClient(handler);
 var repository = new OsmRepository(http, NullLogger<OsmRepository>.Instance);

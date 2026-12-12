@@ -1,3 +1,4 @@
+import { routeVia } from '../map/application/stopover';
 import { useI18n } from '../i18n/useI18n';
 import React, { useEffect, useRef, useState, useCallback, useImperativeHandle, useLayoutEffect } from 'react';
 import maplibregl from 'maplibre-gl';
@@ -99,6 +100,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
   const [initialTravelMode, setInitialTravelMode] = useState('driving');
   const [directionSession, setDirectionSession] = useState(0);
   const preparedRoute = useRef(null);
+  const stopover = useRef(null);
   const [contributionDraft, setContributionDraft] = useState(null);
   const [isPickingLocation, setIsPickingLocation] = useState(false);
   const pickingRef = useRef(false);
@@ -116,7 +118,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
     nearbyMarkersRef.current = [];
   }, []);
 
-  const setNearbyMarkers = useCallback((places) => {
+  const setNearbyMarkers = useCallback((places, numbered = false) => {
     if (!map.current) return;
     clearNearbyMarkers();
     places = places.flatMap(place => {
@@ -126,7 +128,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
 
     const bounds = new maplibregl.LngLatBounds();
 
-    places.forEach(place => {
+    places.forEach((place, index) => {
       const el = document.createElement('div');
       el.className = 'relative flex items-center justify-center cursor-pointer group';
       
@@ -172,6 +174,12 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
       `;
 
       if (external) el.innerHTML = '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="#4f46e5" stroke="white" stroke-width="3"/><circle cx="14" cy="14" r="3" fill="white"/></svg>';
+      if (numbered) {
+        const number = document.createElement('span');
+        number.className = 'absolute -right-2 -top-2 min-w-5 rounded-full bg-blue-600 px-1 text-center text-xs font-bold leading-5 text-white ring-2 ring-white shadow';
+        number.textContent = String(index + 1);
+        el.appendChild(number);
+      }
       el.setAttribute('aria-label', place.name);
       const marker = new maplibregl.Marker({ 
         element: el,
@@ -352,7 +360,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
     toggleView: (mode) => handleToggleView(mode),
     getIs3D: () => is3D,
     getMap: () => map.current,
-    setNearbyMarkers: (places) => setNearbyMarkers(places),
+    setNearbyMarkers,
     clearNearbyMarkers: () => clearNearbyMarkers(),
     setShowLocationPopup: (show) => setShowLocationPopup(show),
     locateUser: (force) => handleLocateUser(force),
@@ -369,6 +377,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
       setSelectedPlace(null);
     },
     clearDirections: () => {
+      stopover.current = null;
       clearRoute();
       preparedRoute.current = null;
       setIsNavigating(false);
@@ -377,7 +386,8 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
       setInitialDestination(null);
     },
     setDirections: (origin, destination, mode = 'driving', route = null) => {
-      preparedRoute.current = { key: `${origin.lng},${origin.lat}|${destination.lng},${destination.lat}|${mode}`, route };
+      stopover.current = route?.stop || null;
+      preparedRoute.current = { sourceMode: mapService.mode(), key: `${origin.lng},${origin.lat}|${destination.lng},${destination.lat}|${mode}`, route };
       setInitialOrigin({ ...origin, name: origin.name || 'Vị trí của tôi' });
       setInitialDestination(destination);
       setInitialTravelMode(mode);
@@ -647,6 +657,8 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
   }, [searchParams, isLoaded, openStoredPlace]);
 
   const handleStartDirectionsFromPanel = useCallback((place) => {
+    stopover.current = null;
+    preparedRoute.current = null;
     const savedLoc = sessionStorage.getItem('user_location');
     if (savedLoc) setInitialOrigin(JSON.parse(savedLoc));
     
@@ -674,8 +686,15 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
     const loadingToastId = addToast(`Đang tìm đường...`, "loading", Infinity);
     try {
       const key = `${origin.lng},${origin.lat}|${destination.lng},${destination.lat}|${travelMode}`;
-      const route = requestMode === 'online' && preparedRoute.current?.key === key && preparedRoute.current.route
-        ? preparedRoute.current.route : await mapService.route(origin, destination, travelMode);
+      const prepared = preparedRoute.current;
+      let route;
+      if (prepared?.sourceMode === requestMode && prepared.key === key && prepared.route) {
+        route = prepared.route;
+      } else if (stopover.current) {
+        route = await routeVia(mapService, origin, stopover.current, destination, travelMode);
+      } else {
+        route = await mapService.route(origin, destination, travelMode);
+      }
       if (requestId !== routeRequest.current || requestMode !== mapService.mode()) { removeToast(loadingToastId); return; }
       preparedRoute.current = null;
       if (route?.geometry?.type !== 'LineString' || !Array.isArray(route.geometry.coordinates) || route.geometry.coordinates.length < 2)
@@ -691,6 +710,13 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
       destEl.innerHTML = `<div class="relative flex items-center justify-center"><div class="absolute w-8 h-8 bg-rose-500/30 rounded-full animate-ping"></div><div class="w-4 h-4 bg-rose-600 rounded-full border-2 border-white shadow-lg flex items-center justify-center"><div class="w-1.5 h-1.5 bg-white rounded-full"></div></div></div>`;
       const destMarker = new maplibregl.Marker({ element: destEl }).setLngLat([destination.lng, destination.lat]).addTo(map.current);
       routeMarkersRef.current.push(destMarker);
+      if (route.stop) {
+        const stopMarker = new maplibregl.Marker({ color: '#d97706' })
+          .setLngLat([route.stop.lng, route.stop.lat])
+          .setPopup(new maplibregl.Popup().setText(route.stop.name))
+          .addTo(map.current);
+        routeMarkersRef.current.push(stopMarker);
+      }
 
       const bounds = route.geometry.coordinates.reduce((acc, coord) => acc.extend(coord), new maplibregl.LngLatBounds(route.geometry.coordinates[0], route.geometry.coordinates[0]));
       map.current.fitBounds(bounds, { 
@@ -759,7 +785,7 @@ const MapLibreView = ({ mapRef, isDirectionsMode, setIsDirectionsMode, isNavigat
             onStopNavigation={() => setIsNavigating(false)}
             onMoveCamera={handleMoveCamera}
             onMoveToStep={handleMoveToStep}
-            onBack={() => { setIsDirectionsMode(false); setIsNavigating(false); clearRoute(); setInitialOrigin(null); setInitialDestination(null); }}
+            onBack={() => mapRef.current?.clearDirections()}
             onRouteSelected={handleRouteSelected}
           />
         )}

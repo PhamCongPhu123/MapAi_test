@@ -16,6 +16,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import ContributionList from '../components/Community/ContributionList';
 import { mapTools } from '../services/mapTools';
 import { executeMapAction, isMapToolAction } from '../utils/executeMapAction';
+import { askMapConversation, resultSuggestions } from '../map/application/mapConversation';
 import { useMapSession } from '../map/presentation/useMapSession';
 import { useAuth } from '../hooks/useAuth';
 import OfflineDataModal from '../features/offline/OfflineDataModal';
@@ -35,6 +36,7 @@ const MapPage = () => {
   const closeData = useCallback(() => setDataOpen(false), []);
   const closeSaved = useCallback(() => setSavedOpen(false), []);
   const localContext = useRef({});
+  const conversation = useRef({});
   const [aiPending, setAiPending] = useState(null);
   const isAiLoading = aiPending?.mode === mode;
   const { addToast, removeToast } = useToast();
@@ -54,6 +56,14 @@ const MapPage = () => {
   const chatScrollRef = useRef(null);
   const mapRef = useRef(null);
   const lastAiPlace = useRef(null);
+  const resetConversation = useCallback(() => {
+    conversation.current = {};
+    localContext.current = {};
+    lastAiPlace.current = null;
+    sendLock.current = null;
+    setAiPending(null);
+  }, []);
+  useEffect(() => { resetConversation(); }, [mode, user?.id, resetConversation]);
   useEffect(() => { if (!isChatCollapsed && ['permission', 'unsupported', 'insecure', 'offline', 'noSpeech', 'network'].includes(voice.noticeCode)) chatInputRef.current?.focus(); }, [voice.noticeCode, isChatCollapsed]);
   useEffect(() => { if (isChatCollapsed && ['checking', 'listening'].includes(voice.phase)) voice.assistant.cancel(); }, [isChatCollapsed, voice.phase, voice.assistant]);
   useEffect(() => { voice.assistant.cancel(); }, [mode, network.offline, voice.assistant]);
@@ -72,8 +82,7 @@ const MapPage = () => {
         setIsChatCollapsed(true);
       } else if (isNavigating || isDirectionsMode) {
         event.preventDefault();
-        setIsNavigating(false);
-        setIsDirectionsMode(false);
+        mapRef.current?.clearDirections();
       }
     };
     window.addEventListener('mapai:back', onBack);
@@ -92,6 +101,7 @@ const MapPage = () => {
       removeToast(loadingToastId);
 
       if (places && places.length > 0) {
+        resetConversation();
         mapRef.current.setNearbyMarkers(places);
         setHasNearbyResults(true);
         addToast(`Đã tìm thấy ${places.length} địa điểm gần bạn!`, "success");
@@ -106,7 +116,7 @@ const MapPage = () => {
       setIsSearchingNearby(false);
       setPendingNearbySearch(null);
     }
-  }, [addToast, removeToast, service]);
+  }, [addToast, removeToast, service, resetConversation]);
 
   // Callback khi vị trí được xác định từ MapLibreView
   const handleLocationFound = useCallback((locData) => {
@@ -131,6 +141,7 @@ const MapPage = () => {
       removeToast(loadingToastId);
 
       if (places && places.length > 0) {
+        resetConversation();
         mapRef.current.setNearbyMarkers(places);
         setHasNearbyResults(true);
         addToast(`Tìm thấy ${places.length} ${suggestion.label} tại Đà Nẵng!`, "success");
@@ -147,6 +158,7 @@ const MapPage = () => {
   };
 
   const handleClearNearby = () => {
+    resetConversation();
     if (mapRef.current) {
       mapRef.current.clearNearbyMarkers();
       setHasNearbyResults(false);
@@ -161,7 +173,7 @@ const MapPage = () => {
       greeting: true,
       text: 'Chào bạn! Tôi là trợ lý MapAI. Bạn muốn khám phá địa điểm nào tại Đà Nẵng hôm nay? ✨',
       time: '10:00 AM',
-      suggestions: ['Tìm cây xăng gần nhất', 'ATM gần tôi', 'Phóng to bản đồ']
+      suggestions: ['Tìm cà phê quanh Cầu Rồng trong bán kính 2 km', 'Tìm cây xăng gần nhất', 'ATM gần tôi', 'Phóng to bản đồ']
     }
   ]);
 
@@ -211,9 +223,26 @@ const MapPage = () => {
     setAiPending({ mode: requestMode, id: requestId });
 
     try {
-      // Gọi Gemini AI
-      const response = await service.ask(messageText, messages.slice(-5), lastAiPlace.current, localContext.current, { language });
-      if (requestMode !== service.mode()) return;
+      const isCurrent = () => requestMode === service.mode() && sendLock.current?.id === requestId;
+      const state = conversation.current;
+      const response = await askMapConversation(messageText, state, {
+        language, service, locate: () => mapRef.current?.locateUser(true),
+        ask: () => service.ask(messageText, messages.slice(-5), lastAiPlace.current, localContext.current, {
+          language, hasSearchContext: Boolean(state.places?.length || state.search),
+        }),
+      });
+      if (!isCurrent()) return;
+      if ('pending' in response) state.pending = response.pending;
+      if (response.selectedPlace) lastAiPlace.current = response.selectedPlace;
+      if (response.focus) {
+        const place = response.selectedPlace;
+        mapRef.current?.flyTo({ center: [place.lng, place.lat], zoom: 17, showMarker: false });
+        if (isMobile) setIsChatCollapsed(true);
+      }
+      if (response.search) {
+        localContext.current = {};
+        response.suggestions = resultSuggestions(response.search, response.places.length, language === 'en-US');
+      }
       if (response.context) localContext.current = response.context;
       console.log("Raw AI Response received in MapPage:", response);
 
@@ -234,31 +263,43 @@ const MapPage = () => {
 
       if (isMapToolAction(response.action)) {
         const searching = ['NEAREST_SEARCH', 'ROUTE_TO_NEAREST', 'SEARCH_POIS'].includes(response.action.type);
-        if (searching) lastAiPlace.current = null;
+        if (searching) {
+          lastAiPlace.current = null;
+          state.pending = null;
+        }
         try {
           const result = await executeMapAction(response.action, {
-            map: mapRef.current, api: mapTools, getPosition: () => mapRef.current?.locateUser(true), language,
+            map: mapRef.current, api: mapTools, getPosition: () => mapRef.current?.locateUser(true), language, isCurrent,
           });
-          if (result.places) setHasNearbyResults(result.places.length > 0);
+          if (!isCurrent() || !result) return;
+          if (result.places) {
+            conversation.current = { places: result.places, search: result.criteria };
+            setHasNearbyResults(result.places.length > 0);
+            localContext.current = {};
+          }
+          if (response.action.type === 'CLEAR_ROUTE') conversation.current.pending = null;
           if (result.selectedPlace !== undefined) lastAiPlace.current = result.selectedPlace;
           if (response.action.type === 'ROUTE_TO_NEAREST' && isMobile) setIsChatCollapsed(true);
           setMessages(prev => [...prev, { id: crypto.randomUUID(), type: 'ai', language, text: result.message, places: result.places,
-            suggestions: result.selectedPlace ? ['Chỉ đường đến đó', 'Xóa kết quả tìm kiếm'] : [],
+            suggestions: result.selectedPlace ? ['Chỉ đường đến đó', 'Xóa kết quả tìm kiếm'] : result.criteria ? resultSuggestions(result.criteria, result.places.length, language === 'en-US') : [],
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           }]);
-        void voice.assistant.speak(result.message, { language, offline: network.offline });
+          void voice.assistant.speak(result.message, { language, offline: network.offline });
         } catch (error) {
+          if (!isCurrent()) return;
           setMessages(prev => [...prev, { id: crypto.randomUUID(), type: 'ai', language, text: language === 'en-US' ? 'The map command could not finish. Check location access or try again.' : error.message }]);
         }
         return;
       }
 
-      if (response.places?.length) {
-        mapRef.current?.setNearbyMarkers(response.places);
-        setHasNearbyResults(true); lastAiPlace.current = response.places[0];
+      if (Array.isArray(response.places)) {
+        conversation.current = { places: response.places, search: response.search };
+        mapRef.current?.setNearbyMarkers(response.places, true);
+        setHasNearbyResults(response.places.length > 0);
+        lastAiPlace.current = response.places[0] || null;
       }
       if (response.action?.type === 'LOCAL_DIRECTIONS') {
-        if (response.action.origin) mapRef.current?.setDirections(response.action.origin, response.action.value, response.action.mode || 'foot');
+        if (response.action.origin) mapRef.current?.setDirections(response.action.origin, response.action.value, response.action.mode || 'foot', response.action.route);
         else mapRef.current?.startDirections(response.action.value);
         if (isMobile) setIsChatCollapsed(true);
         return;
@@ -328,6 +369,7 @@ const MapPage = () => {
             };
 
             const origin = await mapRef.current?.locateUser(true);
+            if (!isCurrent()) return;
             if (!origin) throw new Error('Cần cấp quyền vị trí để bắt đầu chỉ đường.');
             mapRef.current.setDirections(origin, destObj);
             if (isMobile) setIsChatCollapsed(true);
@@ -392,7 +434,8 @@ const MapPage = () => {
           service.category(query).then(places => {
             removeToast(loadingId);
             if (places && places.length > 0) {
-              mapRef.current.setNearbyMarkers(places);
+              resetConversation();
+        mapRef.current.setNearbyMarkers(places);
               setHasNearbyResults(true);
               addToast(`Đã tìm thấy ${places.length} kết quả tại Đà Nẵng!`, "success");
             } else {
@@ -405,6 +448,7 @@ const MapPage = () => {
         setTimeout(() => handleFlyTo(response.location), 1000);
       }
     } catch (error) {
+      if (sendLock.current?.id !== requestId || requestMode !== service.mode()) return;
       const errorMessage = language === 'en-US' ? 'MapAI could not process your request. Please try again.' : error.message === 'QUOTA_EXCEEDED'
         ? '🤖 Trợ lý AI đang tạm nghỉ chút (hết giới hạn miễn phí). Bạn vui lòng đợi 30 giây rồi hỏi tiếp nhé! 🙏'
         : 'Rất tiếc, tôi đang gặp chút sự cố kỹ thuật. Bạn thử hỏi lại nhé! 🛠️';
@@ -436,7 +480,7 @@ const MapPage = () => {
               <motion.button aria-label={t('Về trang chủ')} onClick={() => navigate('/')} className="shrink-0 p-3 bg-white/10 backdrop-blur-md rounded-full border border-white/10 hover:bg-white/20 transition-all shadow-xl group">
                 <ArrowLeft className="w-6 h-6 text-white group-hover:-translate-x-1 transition-transform" />
               </motion.button>
-              <SearchBar service={service} mode={mode} onSearchStart={() => mapRef.current?.dismissDetails()} onSelect={place => { lastAiPlace.current = place; mapRef.current?.showPlace(place); }} />
+              <SearchBar service={service} mode={mode} onSearchStart={() => mapRef.current?.dismissDetails()} onSelect={place => { resetConversation(); lastAiPlace.current = place; mapRef.current?.showPlace(place); }} />
               {!isDirectionsMode && (
                 <motion.button aria-label={t("Chỉ đường")} onClick={() => { setIsDirectionsMode(true); if (isMobile) setIsChatCollapsed(true); }} className="shrink-0 flex items-center gap-2 px-3 md:px-4 py-3 bg-white hover:bg-slate-100 text-slate-950 rounded-full shadow-xl font-black text-[9px] uppercase tracking-[0.15em] transition-all border border-white/20">
                   <Navigation size={18} className="text-blue-600" /> <span className="hidden md:inline">{t("Chỉ đường")}</span>
@@ -566,14 +610,14 @@ const MapPage = () => {
                           {msg.greeting ? t(msg.text) : msg.text}
                           {msg.type === 'ai' && <button type="button" className="voice-replay" aria-label={voice.language === 'en-US' ? 'Replay response' : 'Nghe lại câu trả lời'} onClick={() => { void voice.assistant.speak(msg.greeting ? t(msg.text) : msg.text, { language: msg.language || voice.language, offline: network.offline, manual: true }); }}><Volume2 size={14} /></button>}
                           {msg.places?.length > 0 && <div className="mt-3 space-y-2">
-                            {msg.places.map(place => <article key={place.canonicalId || place.id} className="p-3 rounded-xl bg-blue-500/10 border border-blue-400/20 text-xs space-y-2">
-                              <div className="flex gap-2 items-center"><div className="p-3 rounded-lg bg-indigo-500/15 text-indigo-300"><PlaceAvatar place={place} size={24} /></div><div className="min-w-0"><span className="block font-semibold">{place.name}</span><SourceBadge place={place} /></div></div>
+                            {msg.places.map((place, index) => <article key={place.canonicalId || place.id} className="p-3 rounded-xl bg-blue-500/10 border border-blue-400/20 text-xs space-y-2">
+                              <div className="flex gap-2 items-center"><div className="p-3 rounded-lg bg-indigo-500/15 text-indigo-300"><PlaceAvatar place={place} size={24} /></div><div className="min-w-0"><span className="block font-semibold"><span className="mr-1.5 text-blue-300">{index + 1}.</span><span>{place.name}</span></span><SourceBadge place={place} /></div></div>
                               {Number.isFinite(place.distanceMeters) && <p className="text-slate-400">{place.distanceMeters >= 1000 ? `${(place.distanceMeters / 1000).toFixed(1)} km` : `${Math.round(place.distanceMeters)} m`} đường thẳng</p>}
                               <div className="flex flex-wrap gap-2"><button className="community-secondary text-xs" onClick={() => {
-                                lastAiPlace.current = place; mapRef.current?.dismissDetails();
+                                conversation.current.pending = null; lastAiPlace.current = place; mapRef.current?.dismissDetails();
                                 mapRef.current?.flyTo({ center: [place.lng, place.lat], zoom: 17, showMarker: false });
                                 mapRef.current?.showPlace(place); if (isMobile) setIsChatCollapsed(true);
-                              }}>{t('Mở trên bản đồ')}</button><button className="community-secondary text-xs" onClick={() => { lastAiPlace.current = place; mapRef.current?.startDirections(place); if (isMobile) setIsChatCollapsed(true); }}>{t("Chỉ đường")}</button></div>
+                              }}>{t('Mở trên bản đồ')}</button><button className="community-secondary text-xs" onClick={() => { conversation.current.pending = null; lastAiPlace.current = place; mapRef.current?.startDirections(place); if (isMobile) setIsChatCollapsed(true); }}>{t("Chỉ đường")}</button></div>
                               {place.sourceType === 'openstreetmap' && <p className="text-[10px] text-slate-400">Thông tin lưu trên thiết bị; đường offline phụ thuộc phạm vi gói đã tải.</p>}
                             </article>)}
                           </div>}

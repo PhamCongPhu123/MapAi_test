@@ -162,3 +162,25 @@ test('chat distinguishes backend connectivity failure from malformed AI output',
   await ask(page, 'Thử lại câu hỏi');
   await expect(page.getByText('Dịch vụ AI trả về dữ liệu chưa hợp lệ. Vui lòng thử lại.', { exact: true })).toBeVisible();
 });
+
+test('multi-turn chat keeps the center and routes to the second refreshed pin', async ({ page, context }) => {
+  const state = await setup(page, context);
+  const cafe = (id, name) => ({ id: 'osm:node:' + id, name, lat: 16.061 + id / 1000, lng: 108.221, source: 'openstreetmap', category: 'cafe' });
+  state.search.places = [cafe(1, 'Cafe A'), cafe(2, 'Cafe B'), cafe(3, 'Cafe C')];
+  await ask(page, 'Tìm quán cà phê quanh Cầu Rồng trong bán kính 2 km.');
+  await expect(page.getByText(/Tìm thấy 3 địa điểm trong bán kính 2 km/)).toBeVisible();
+  state.search.places = [cafe(2, 'Cafe B'), cafe(1, 'Cafe A')];
+  await ask(page, 'Thu hẹp còn 1 km.');
+  await expect(page.getByText(/Tìm thấy 2 địa điểm trong bán kính 1 km/)).toBeVisible();
+  expect(state.searches.map(url => Object.fromEntries(url.searchParams))).toEqual(['2000', '1000'].map(radius =>
+    ({ category: 'cafe', lat: '16.0611', lng: '108.2266', radius })));
+  await expect(page.locator('#map-chat article').last()).toContainText('Cafe A');
+  await expect(page.locator('.maplibregl-marker[aria-label="Cafe A"]')).toContainText('2');
+  await expect(page.locator('.maplibregl-marker[aria-label="Cafe C"]')).toHaveCount(0);
+  await ask(page, 'Chỉ đường đi bộ tới quán thứ hai.');
+  await expect(page.getByText(/Bạn muốn xuất phát từ đâu để đến Cafe A/)).toBeVisible();
+  expect(state.directions).toHaveLength(0);
+  await ask(page, 'Từ Cầu Rồng.');
+  await expect.poll(() => state.directions.length).toBe(1);
+  expect(state.directions[0]).toMatchObject({ startLat: 16.0611, startLng: 108.2266, endLat: cafe(1).lat, endLng: 108.221, mode: 'foot' });
+});

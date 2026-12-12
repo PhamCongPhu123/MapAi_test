@@ -8,13 +8,13 @@ import { aiFailure } from './aiErrors';
  * @param {string} userInput - Câu lệnh của người dùng
  * @param {Array} chatHistory - Lịch sử trò chuyện
  */
-export const askMapAI = async (userInput, chatHistory = [], selectedLocation = null, { language = 'vi-VN' } = {}) => {
+export const askMapAI = async (userInput, chatHistory = [], selectedLocation = null, { language = 'vi-VN', hasSearchContext = false } = {}) => {
   try {
     // Gọi đến API của Backend: /api/ai/ask
     const response = await request('/ai/ask', {
       method: 'POST',
       body: JSON.stringify({
-        userInput, language,
+        userInput, language, hasSearchContext,
         chatHistory: chatHistory.filter(msg => !msg.error && typeof msg.text === 'string' && msg.text.trim()).map(msg => ({
           role: msg.type === 'ai' ? 'model' : 'user',
           text: msg.text

@@ -19,6 +19,8 @@ namespace MapAI.Domain.Models.Ai
 
         [JsonPropertyName("radius_meters")]
         public int? RadiusMeters { get; set; }
+        [JsonPropertyName("result_index")]
+        public int? ResultIndex { get; set; }
         [JsonPropertyName("travel_mode")]
         public string? TravelMode { get; set; }
         [JsonPropertyName("reference_location")]
@@ -71,6 +73,7 @@ namespace MapAI.Domain.Models.Ai
 
     public class AiRequest
     {
+        public bool HasSearchContext { get; set; }
         [Required, StringLength(2000)]
         public string UserInput { get; set; } = string.Empty;
         [RegularExpression("^(vi-VN|en-US)$")]

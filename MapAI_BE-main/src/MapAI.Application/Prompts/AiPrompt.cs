@@ -26,6 +26,9 @@ Nhiệm vụ của bạn là phân tích câu hỏi của người dùng và ph�
 - 'Locate': Về vị trí hiện tại của người dùng. Không được đoán vị trí.
 - 'ResetNorth': Quay bản đồ về hướng Bắc.
 - 'ClearResults': Xóa ghim/kết quả tìm kiếm; 'ClearRoute': Xóa tuyến đường.
+- 'SuggestStop': Người dùng muốn ghé một điểm trên đường, ví dụ ""Mình đi từ Cầu Rồng ra biển Mỹ Khê, tiện đường muốn ăn mì Quảng"". Ghi điểm đi vào reference_location, đích vào target_location, từ khóa điểm ghé vào search_query (ví dụ mì Quảng), travel_mode mặc định foot. Chỉ lấy thông tin người dùng cung cấp, không tự chọn quán.
+- 'RefineRadius': Điều chỉnh phạm vi của lần tìm kiếm trước, ví dụ ""cho tôi xem trong vòng nửa cây số thôi"". Chỉ dùng khi có bán kính mới rõ ràng, đổi sang mét trong radius_meters. Không dùng bán kính mặc định cho lệnh này.
+- 'DirectionResult': Chỉ đường đến một kết quả theo số thứ tự rõ ràng, ví dụ ""dẫn mình đi bộ tới quán đứng thứ hai nhé"". Trả result_index tính từ 1 và travel_mode (mặc định foot). Ứng dụng tự lấy tọa độ từ danh sách đang hiển thị. Không tự chọn địa điểm.
 - 'DirectionSelected': ""chỉ đường đến đó"" hoặc đến kết quả vừa chọn. Chỉ dùng SelectedLocation do ứng dụng cung cấp; không đoán đích.
 - 'CityWide': Tìm CÁC địa điểm theo loại trên TOÀN THÀNH PHỐ ĐÀ NẴNG (ví dụ: ""tìm các quán cafe ở Đà Nẵng"", ""danh sách bệnh viện tại Đà Nẵng"", ""địa điểm du lịch đẹp""). Trích xuất loại địa điểm vào 'search_query'.
 
@@ -49,22 +52,23 @@ TRẢ VỀ JSON CHÍNH XÁC THEO SCHEMA.
                 action_type = new
                 {
                     type = "string",
-                    @enum = new[] { "2D", "3D", "Location", "Direction", "Nearby", "CityWide", "Nearest", "NearestDirection", "Around", "ZoomIn", "ZoomOut", "Locate", "ResetNorth", "ClearResults", "ClearRoute", "DirectionSelected" },
+                    @enum = new[] { "2D", "3D", "Location", "Direction", "Nearby", "CityWide", "Nearest", "NearestDirection", "Around", "ZoomIn", "ZoomOut", "Locate", "ResetNorth", "ClearResults", "ClearRoute", "DirectionSelected", "RefineRadius", "DirectionResult", "SuggestStop" },
                     description = "Chỉ cung cấp nếu category là 'action_map'."
                 },
                 target_location = new
                 {
                     type = "string",
-                    description = "Tên địa điểm cụ thể (dành cho Location và Direction)."
+                    description = "Tên địa điểm cụ thể hoặc đích đến (Location, Direction, SuggestStop)."
                 },
                 search_query = new
                 {
                     type = "string",
-                    description = "Từ khóa loại địa điểm (dành cho Nearby và CityWide chỉ dùng tiếng anh , ví dụ: 'cafe', 'hospital')."
+                    description = "Từ khóa điểm ghé theo lời người dùng cho SuggestStop. Dùng ID loại địa điểm cho Nearby, Around và CityWide, ví dụ 'cafe', 'hospital'."
                 },
-                radius_meters = new { type = "integer", description = "Bán kính tìm kiếm tính bằng mét, mặc định 5000." },
+                result_index = new { type = "integer", description = "Số thứ tự của kết quả, từ 1, chỉ cho DirectionResult." },
+                radius_meters = new { type = "integer", description = "Bán kính bằng mét. Với RefineRadius chỉ lấy giá trị được yêu cầu, không đặt mặc định." },
                 travel_mode = new { type = "string", @enum = new[] { "driving", "bicycle", "foot" } },
-                reference_location = new { type = "string", description = "Tên địa điểm trung tâm chỉ khi người dùng yêu cầu tìm quanh một địa điểm khác, không phải quanh họ." }
+                reference_location = new { type = "string", description = "Tâm tìm kiếm theo tên cho Around hoặc điểm xuất phát cho SuggestStop." }
             },
             required = new[] { "category" }
         };

@@ -43,13 +43,14 @@ namespace MapAI.Application.Services
             {
                 // TẦNG 1: ROUTER - Phân loại ý định
                 var route = MapCommandRouter.TryParse(request.UserInput);
-                if (route == null && _places != null) {
+                var text = MapAI.Domain.Models.Places.UnifiedPlaceRules.Normalize(request.UserInput);
+                // Keep spatial constraints and references for the intent router.
+                var contextual = System.Text.RegularExpressions.Regex.IsMatch(text, @"\b(quanh|around|near|ghe|tien duong|stop at|on the way)\s+")
+                    || (request.HasSearchContext && System.Text.RegularExpressions.Regex.IsMatch(text, @"\b(thu|so|result|first|second|third|ban kinh|radius)\b"));
+                if (route == null && _places != null && !contextual) {
                     var named = System.Text.RegularExpressions.Regex.Match(request.UserInput.Trim(), @"^(?:please\s+)?(?<verb>find|search for|look for|directions to|navigate to|take me to|route to|get directions to)\s+(?<query>.+)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                     if (named.Success) return await SearchPlacesAsync(named.Groups["query"].Value, !new[] { "find", "search for", "look for" }.Contains(named.Groups["verb"].Value.ToLowerInvariant()), en);
-                }
-                if (route == null && _places != null)
-                {
-                    var text = MapAI.Domain.Models.Places.UnifiedPlaceRules.Normalize(request.UserInput);
+
                     var utility = MapPlaceCategories.All.SelectMany(c => c.Aliases.Append(c.Id).Append(MapAI.Domain.Models.Places.UnifiedPlaceRules.Normalize(c.Name))).Any(a => (" " + text + " ").Contains(" " + a + " "));
                     var explainer = System.Text.RegularExpressions.Regex.IsMatch(text, @"\b(gioi thieu|lich su|vi sao|tai sao|ke ve|tell me about|history of|why|what is)\b");
                     if (utility && !explainer)
@@ -133,6 +134,33 @@ namespace MapAI.Application.Services
             };
             if (type != null && cameraActions.TryGetValue(type, out var cameraAction))
                 return new() { Message = Choose(en, "Đang thực hiện thao tác trên bản đồ.", "Applying your map command."), Action = new() { Type = cameraAction } };
+
+            if (type == "SuggestStop")
+            {
+                var mode = route.TravelMode ?? "foot";
+                if (string.IsNullOrWhiteSpace(route.ReferenceLocation) || string.IsNullOrWhiteSpace(route.TargetLocation)
+                    || string.IsNullOrWhiteSpace(route.SearchQuery) || mode is not ("foot" or "driving" or "bicycle"))
+                    return new() { Message = Choose(en, "Hãy nhập rõ điểm đi, điểm đến và nơi muốn ghé.", "Please specify the start, destination and stop.") };
+                return new() { Message = Choose(en, "Đang so sánh các tuyến.", "Comparing routes."),
+                    Action = new() { Type = "SUGGEST_STOP", Value = new { from = route.ReferenceLocation, to = route.TargetLocation, query = route.SearchQuery, mode } } };
+            }
+            if (type is "RefineRadius" or "DirectionResult")
+            {
+                if (!request.HasSearchContext)
+                    return new() { Message = Choose(en, "Hãy tìm địa điểm trước khi chỉnh kết quả.", "Search for places first.") };
+                if (type == "RefineRadius")
+                {
+                    if (route.RadiusMeters is not (>= 100 and <= 20000))
+                        return new() { Message = Choose(en, "Hãy chọn bán kính từ 100 m đến 20 km.", "Choose a radius from 100 m to 20 km.") };
+                    return new() { Message = Choose(en, "Đang cập nhật bán kính.", "Updating the radius."),
+                        Action = new() { Type = "REFINE_RADIUS", Value = new { radius = route.RadiusMeters } } };
+                }
+                var mode = route.TravelMode ?? "foot";
+                if (route.ResultIndex is not (>= 1 and <= 100) || mode is not ("foot" or "driving" or "bicycle"))
+                    return new() { Message = Choose(en, "Hãy chọn số thứ tự và phương tiện phù hợp.", "Choose a valid result number and travel mode.") };
+                return new() { Message = Choose(en, "Đang kiểm tra điểm đến.", "Checking the destination."),
+                    Action = new() { Type = "ROUTE_RESULT", Value = new { index = route.ResultIndex, mode } } };
+            }
 
             if (type == "DirectionSelected")
             {

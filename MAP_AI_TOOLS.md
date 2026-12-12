@@ -15,6 +15,31 @@ Các chức năng mới được nối từ `MapController` → `MapService` →
 
 Lệnh ngắn, rõ ràng có router cục bộ nên hoạt động mà không cần gọi Gemini. Câu phức tạp vẫn dùng Gemini để phân loại ý định và trích xuất tham số. Bản đồ được điều khiển bằng các action có tên và tham số xác định, không chạy JavaScript do mô hình sinh ra.
 
+## Demo hội thoại nhiều lượt trên bản đồ
+
+Mở **Bản đồ → Trợ lý AI**. Nếu muốn thử khi mất mạng, mở **Dữ liệu** trước, cài gói Đà Nẵng và kiểm tra bản đồ đã hiện đường phố. Tắt mạng rồi bắt đầu cuộc tìm kiếm. Mỗi lần đổi chế độ mạng, đổi tài khoản hoặc xóa kết quả, ứng dụng đặt lại ngữ cảnh chọn số.
+
+| Lượt | Nhập trong chat | Quan sát |
+| --- | --- | --- |
+| 1 | Tìm quán cà phê quanh Cầu Rồng trong bán kính 2 km | Đối chiếu số trên ghim với số trong thẻ kết quả. |
+| 2 | Thu hẹp còn 1 km | Tâm vẫn là Cầu Rồng. Các ghim ngoài phạm vi biến mất. |
+| 3 | Chỉ đường đi bộ tới quán thứ hai | Nếu danh sách còn một quán, trợ lý báo thiếu kết quả. |
+| 4 | Mở rộng thành 1,6 km | Kiểm tra lại thứ tự hai quán trong danh sách mới. |
+| 5 | Chỉ đường đi bộ tới quán thứ hai | Trợ lý nhắc tên quán và hỏi nơi xuất phát. |
+| 6 | Từ Cầu Rồng | Xem tuyến đi bộ. Có thể thay bằng **Vị trí hiện tại** nếu đã cấp GPS. |
+
+Với gói Đà Nẵng đi kèm và bộ nhớ đệm trống, trong 1 km có Cộng Cà Phê Bạch Đằng. Ở 1,6 km có thêm Long Cà Phê. Kết quả thực tế có thể khác sau khi lưu thêm địa điểm hoặc khi dùng dữ liệu online.
+
+### Thử tuyến có điểm ghé
+
+Đóng bảng chỉ đường và nhập **Từ Cầu Rồng đến biển Mỹ Khê, ghé một quán mì Quảng trên đường.** Ứng dụng mặc định đi bộ, lấy tối đa ba địa điểm khớp tên cách các điểm trên tuyến trực tiếp trong phạm vi 2 km và so sánh thời gian đi qua từng quán. Thời gian tăng thêm chỉ tính di chuyển. Chọn **Xác nhận** để vẽ hai chặng trên cùng tuyến, hoặc **Hủy** để bỏ đề xuất.
+
+### Trình bày vai trò của AI
+
+Khi online, sau lượt 1 hãy thử **Cho mình xem trong vòng nửa cây số thôi nhé**. Mở Network và xem phản hồi của `POST /api/v1/ai/ask`. Nếu Gemini phân loại đúng, backend trả `REFINE_RADIUS` với `radius` bằng 500. Ứng dụng ghép bán kính đó với tâm và loại địa điểm đã lưu để tìm lại. Tương tự, `ROUTE_RESULT` mang số thứ tự và phương tiện, còn `SUGGEST_STOP` mang tên điểm đi, đích và từ khóa muốn ghé. Ứng dụng lấy tọa độ từ dữ liệu bản đồ.
+
+Khi offline, ứng dụng nhận các mẫu câu trên bằng quy tắc cục bộ và tính đường bằng mạng lưới đường đã lưu. Gemini cần mạng. Phạm vi tìm và tính tuyến phụ thuộc vào gói dữ liệu trên máy.
+
 ## API mới trong `MapController.cs`
 
 Tiền tố `/api/v1/map`:
@@ -60,11 +85,11 @@ Nếu một nguồn bị lỗi, trả các kết quả từ nguồn còn lại c
 ## Vị trí và ngữ cảnh chat
 
 - Tìm gần người dùng luôn lấy vị trí mới qua plugin native hoặc geolocation trình duyệt. Khi bị từ chối, không lấy tọa độ cũ trong session hay mặc định tâm Đà Nẵng làm vị trí của người dùng.
-- Tìm quanh một địa điểm có tên dùng tọa độ geocoder trả về. Nếu không xác định được tên trung tâm thì yêu cầu làm rõ.
+- Tìm quanh một địa điểm có tên dùng tọa độ mốc đã lưu, kết quả tìm kiếm hoặc geocoder. Nếu không xác định được tên trung tâm thì yêu cầu làm rõ.
 - “Chỉ đường đến đó” dùng kết quả thật vừa được chọn qua `selectedLocation` trong `AiRequest`. Nếu chưa có kết quả cụ thể, yêu cầu người dùng chọn trước.
 - Lịch sử gửi lên backend dùng `{ "role": "model" hoặc "user", "text": "..." }`, tương ứng `ChatMessage`. Popup kết quả tìm kiếm mới dùng DOM/text để hiển thị tên địa điểm an toàn.
 
-Các action mới: `NEAREST_SEARCH`, `SEARCH_POIS`, `ROUTE_TO_NEAREST`, `ZOOM_IN`, `ZOOM_OUT`, `LOCATE_USER`, `RESET_NORTH`, `CLEAR_RESULTS`, `CLEAR_ROUTE`. Giữ tương thích các action `FLY_TO`, `SET_DIRECTION`, `SWITCH_VIEW` hiện có.
+Các action gồm `REFINE_RADIUS`, `ROUTE_RESULT`, `SUGGEST_STOP`, `NEAREST_SEARCH`, `SEARCH_POIS`, `ROUTE_TO_NEAREST`, `ZOOM_IN`, `ZOOM_OUT`, `LOCATE_USER`, `RESET_NORTH`, `CLEAR_RESULTS`, `CLEAR_ROUTE`. Giữ tương thích các action `FLY_TO`, `SET_DIRECTION`, `SWITCH_VIEW` hiện có.
 
 ## Cấu hình kết nối
 
@@ -88,9 +113,11 @@ Từ `MapAI_FE-feature-map-api/`:
 
 ```bash
 npm run test:map-actions
+node --test tests/unit/map-conversation.test.js
 npm run test:mobile:e2e
 npm run lint
 npm run build
+npm run test:e2e:offline -- --grep "offline chat"
 ```
 
 E2E kiểm tra GPS mới/từ chối quyền, tìm gần nhất, tìm quanh trung tâm khác, chỉ đường theo kết quả, mode đi bộ, cảnh báo thiếu dữ liệu và popup an toàn trên màn hình điện thoại/desktop. Xem `COMMUNITY.md` để chạy thêm bộ kiểm tra HTTP/PostgreSQL.

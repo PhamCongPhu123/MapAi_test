@@ -97,9 +97,9 @@ export function createMapService({ remote, local, getMode, getLocalData, cache }
       if (!['foot', 'motorbike'].includes(mode)) throw new Error('Gói cục bộ hỗ trợ đi bộ và xe máy (ước tính). Hãy chọn lại phương tiện.');
       return localRoute(await local.calculateRoute(origin, destination, mode));
     },
-    async ask(text, history, selected, context, { language = "vi-VN" } = {}) {
+    async ask(text, history, selected, context, { language = "vi-VN", hasSearchContext = false } = {}) {
       const en = language === "en-US";
-      if (getMode() === 'online') { const response = await remote.ask(text, history, selected, { language });
+      if (getMode() === 'online') { const response = await remote.ask(text, history, selected, { language, hasSearchContext });
         if (response.places) response.places = await remember(response.places);
         return response;
       }
