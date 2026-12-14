@@ -1,9 +1,10 @@
 namespace MapAI.Domain.Models.Trips;
 
 public sealed record TripPreferences(int Days, int Travelers, int BudgetVnd, string[]? Interests, string? Note, string? Language = null);
+public sealed record TripEditRequest(TripPlan? Plan, string? Instruction, string? Language);
 
 public sealed record TripPlace(string Id, string Name, string Kind, string Source, double Lat, double Lng, string? Address);
-public sealed record TripStop(int Slot, TripPlace Place, int Minutes, int CostVnd, string Reason, int? WalkMeters);
+public sealed record TripStop(int Slot, TripPlace Place, int Minutes, int CostVnd, string Reason, int? WalkMeters, int? StartMinute = null);
 public sealed record TripDay(TripStop[] Stops);
 public sealed record TripPlan(string Title, int Travelers, int BudgetVnd, TripDay[] Days);
 
@@ -19,6 +20,7 @@ public sealed record TripSyncResponse(string OwnerId, IReadOnlyList<TripRevision
 public static class TripRules
 {
     public const int MaxDays = 4;
+    public const int MaxStopsPerDay = 8;
     public const int MaxTravelers = 20;
     public const int MaxBudget = 1_000_000_000;
     public const double South = 15.966;
@@ -31,6 +33,8 @@ public static class TripRules
 
     public static bool ValidKind(string? kind) =>
         kind is "food" or "nature" or "culture" or "photos" or "relax";
+
+    public static int SlotForTime(int minute) => minute switch { < 660 => 0, < 840 => 1, < 1080 => 2, _ => 3 };
 
     public static bool ValidPreferences(TripPreferences request) =>
         request.Days is >= 1 and <= MaxDays &&
@@ -51,11 +55,14 @@ public static class TripRules
         long total = 0;
         foreach (var day in plan.Days)
         {
-            if (day?.Stops is not { Length: 4 }) return false;
+            if (day?.Stops is not { Length: >= 1 and <= MaxStopsPerDay }) return false;
+            var timed = day.Stops.Any(stop => stop?.StartMinute is not null);
+            if (!timed && day.Stops.Length != 4) return false;
+            var previousEnd = 0;
             for (var slot = 0; slot < day.Stops.Length; slot++)
             {
                 var stop = day.Stops[slot];
-                if (stop?.Place is null || stop.Slot != slot ||
+                if (stop?.Place is null || (!timed && stop.Slot != slot) ||
                     stop.Minutes is < 15 or > 120 || stop.CostVnd is < 0 or > MaxBudget ||
                     !ValidText(stop.Reason, 240) ||
                     !ValidText(stop.Place.Id, 160) || !places.Add(stop.Place.Id) ||
@@ -65,6 +72,12 @@ public static class TripRules
                     (slot == 0 ? stop.WalkMeters is not null : stop.WalkMeters is null or < 0 or > 200_000))
                 {
                     return false;
+                }
+                if (timed)
+                {
+                    if (stop.StartMinute is not int start || start < previousEnd || start > 1440 - stop.Minutes || stop.Slot != SlotForTime(start))
+                        return false;
+                    previousEnd = start + stop.Minutes;
                 }
                 total += stop.CostVnd;
             }

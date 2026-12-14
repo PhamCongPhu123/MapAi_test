@@ -18,6 +18,11 @@ export const SLOTS = [
   { name: 'Tối', start: 18 * 60, color: 'evening' },
 ]
 
+export function tripStopTime(stop) {
+  const slot = SLOTS[stop.slot]
+  return Number.isInteger(stop.startMinute) ? { ...slot, start: stop.startMinute } : slot
+}
+
 export const formatDong = (vnd) => new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'VND' }).format(vnd)
 export const formatTime = (minutes) =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`

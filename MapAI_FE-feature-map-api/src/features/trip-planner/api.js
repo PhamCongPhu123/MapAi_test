@@ -17,6 +17,13 @@ export function generateTrip(preferences, signal, ownerId) {
   return tripRequest('/generate', { method: 'POST', body: JSON.stringify({ ...preferences, language: getLanguage() }), signal, expectedUserId: ownerId })
 }
 
+export function reviseTrip(plan, instruction, signal, ownerId) {
+  return tripRequest('/revise', {
+    method: 'POST', signal, expectedUserId: ownerId,
+    body: JSON.stringify({ plan, instruction, language: getLanguage() }),
+  })
+}
+
 export function fetchTripGraph() {
   return tripRequest('/graph', { signal: AbortSignal.timeout?.(90000) })
 }

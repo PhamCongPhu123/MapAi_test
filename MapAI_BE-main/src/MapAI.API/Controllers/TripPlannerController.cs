@@ -41,6 +41,34 @@ public sealed class TripPlannerController(
         }
     }
 
+    [HttpPost("revise")]
+    [RequestSizeLimit(64 * 1024)]
+    public async Task<IActionResult> Revise(TripEditRequest request, [FromServices] TripPlannerService planner, CancellationToken ct)
+    {
+        var en = request.Language == "en";
+        if (!TripRules.ValidPlan(request.Plan) || string.IsNullOrWhiteSpace(request.Instruction) || request.Instruction.Trim().Length > 500)
+            return BadRequest(new { message = en ? "Check the itinerary and enter a change of up to 500 characters." : "Kiểm tra lịch trình và nhập yêu cầu chỉnh sửa tối đa 500 ký tự." });
+        try
+        {
+            return Ok(await planner.ReviseAsync(request.Plan!, request.Instruction.Trim(), request.Language, ct));
+        }
+        catch (AiProviderException error)
+        {
+            logger.LogWarning("Trip revision could not complete with Gemini: {Code}", error.Code);
+            return StatusCode(error.StatusCode, new { code = error.Code, message = error.Message });
+        }
+        catch (InvalidDataException error)
+        {
+            logger.LogWarning("Trip revision rejected: {Reason}", error.Message);
+            return UnprocessableEntity(new { message = en ? "No revision met the itinerary constraints. Try a more specific change." : "Chưa có bản chỉnh sửa phù hợp với lịch trình và ngân sách. Hãy mô tả thay đổi cụ thể hơn." });
+        }
+        catch (Exception error) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning("Trip revision failed: {ErrorType}", error.GetType().Name);
+            return StatusCode(503, new { message = en ? "Trip editing is unavailable. Please try again." : "Dịch vụ chỉnh lịch trình đang gián đoạn. Hãy thử lại." });
+        }
+    }
+
     [HttpGet("graph")]
     public async Task<IActionResult> Graph(CancellationToken ct)
     {

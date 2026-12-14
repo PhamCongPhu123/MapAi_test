@@ -25,7 +25,22 @@ namespace MapAI.Domain.Models.Ai
         public string? TravelMode { get; set; }
         [JsonPropertyName("reference_location")]
         public string? ReferenceLocation { get; set; }
+        [JsonPropertyName("steps")]
+        public AiSearchStep[]? Steps { get; set; }
     }
+
+    public sealed record AiSearchStep(
+        [property: JsonPropertyName("category")] string Category,
+        [property: JsonPropertyName("query")] string? Query,
+        [property: JsonPropertyName("radius_meters")] int? RadiusMeters,
+        [property: JsonPropertyName("around_previous")] bool AroundPrevious);
+
+    public sealed record AiComparisonPlace(
+        [property: Range(1, 10)] int Index,
+        [property: Required, StringLength(255)] string Name,
+        [property: StringLength(240)] string? Address,
+        [property: Range(0, 20000)] int? DistanceMeters,
+        [property: Range(0.0, 5.0)] double? Rating);
 
     public class PlaceDetailResponse
     {
@@ -74,6 +89,9 @@ namespace MapAI.Domain.Models.Ai
     public class AiRequest
     {
         public bool HasSearchContext { get; set; }
+        public bool SequenceSearch { get; set; }
+        [MaxLength(10)]
+        public AiComparisonPlace[]? ComparisonPlaces { get; set; }
         [Required, StringLength(2000)]
         public string UserInput { get; set; } = string.Empty;
         [RegularExpression("^(vi-VN|en-US)$")]

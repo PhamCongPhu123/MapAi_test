@@ -1,7 +1,7 @@
 import { useI18n } from '../../i18n/useI18n'
 import { Camera, Footprints, Landmark, Leaf, Map, MapPin, Trees, Utensils } from 'lucide-react'
 import { toLngLat } from '../../utils/mapCoordinates'
-import { formatDistance, formatDong, formatTime, SLOTS, walkingMinutes } from './config'
+import { formatDistance, formatDong, formatTime, tripStopTime, walkingMinutes } from './config'
 
 const icons = { food: Utensils, nature: Trees, photos: Camera, culture: Landmark, relax: Leaf }
 
@@ -19,9 +19,9 @@ export default function TripTimeline({ plan, day, onDayChange, onRoute }) {
               aria-pressed={day === index} onClick={() => onDayChange(index)}>{t("Ngày {number}", { number: index + 1 })}</button>
           ))}
         </div>
-        <button className="planner-button feature-secondary" type="button" disabled={!stops.some(stop => toLngLat(stop.place))}
+        {onRoute && <button className="planner-button feature-secondary" type="button" disabled={!stops.some(stop => toLngLat(stop.place))}
           onClick={() => onRoute()}>
-          <Map size={16} aria-hidden="true" /> {t("Xem ngày trên MapAI")} </button>
+          <Map size={16} aria-hidden="true" /> {t("Xem ngày trên MapAI")} </button>}
       </div>
       <p className="planner-day-total">
         <Footprints size={17} aria-hidden="true" />
@@ -29,7 +29,7 @@ export default function TripTimeline({ plan, day, onDayChange, onRoute }) {
       </p>
       <ol className="planner-timeline">
         {stops.map((stop, index) => {
-          const slot = SLOTS[stop.slot]
+          const slot = tripStopTime(stop)
           const Icon = icons[stop.place.kind] ?? MapPin
           return (
             <li key={stop.place.id} className="planner-stop">
@@ -57,11 +57,11 @@ export default function TripTimeline({ plan, day, onDayChange, onRoute }) {
                 <p className="planner-reason">{stop.reason}</p>
                 <div className="planner-stop-actions">
                   <span>{t("{minutes} phút · {cost}/người", { minutes: stop.minutes, cost: formatDong(stop.costVnd) })}</span>
-                  <button className="planner-button feature-secondary" type="button" disabled={!toLngLat(stop.place)}
+                  {onRoute && <button className="planner-button feature-secondary" type="button" disabled={!toLngLat(stop.place)}
                     onClick={() => onRoute(index)}>
                     <Footprints size={16} aria-hidden="true" />
                     {t("Chỉ đường chặng này")}
-                  </button>
+                  </button>}
                 </div>
               </article>
             </li>

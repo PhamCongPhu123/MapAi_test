@@ -152,7 +152,12 @@ namespace MapAI.Application.Services
                 if (lng - epsilon < -180 || lng + epsilon > 180) epsilon = 360;
                 var places = await _locations.GetByCoordinatesAsync(lat, lng, epsilon);
                 candidates.AddRange(places.Where(p => p.Status == LocationStatus.Approved && !p.IsDeleted && MapPlaceCategories.Find(p.Category)?.Id == category.Id)
-                    .Select(p => new MapPlaceResult { Id = $"mapai:{p.Id}", LocationId = p.Id, Name = p.Title, Address = p.Address, Lat = p.Latitude, Lng = p.Longitude, Category = category.Id, Source = "mapai" }));
+                    .Select(p => new MapPlaceResult
+                    {
+                        Id = $"mapai:{p.Id}", LocationId = p.Id, Name = p.Title, Address = p.Address,
+                        Lat = p.Latitude, Lng = p.Longitude, Category = category.Id, Source = "mapai",
+                        Rating = p.Rating is > 0 and <= 5 ? p.Rating : null
+                    }));
                 availableSources++;
             }
             catch (Exception error) when (error is not OperationCanceledException)

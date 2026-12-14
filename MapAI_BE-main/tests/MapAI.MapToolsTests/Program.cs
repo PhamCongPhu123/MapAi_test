@@ -131,6 +131,25 @@ Check(response.Action?.Type == "SUGGEST_STOP" && JsonSerializer.SerializeToEleme
 ai.Json = """{"category":"action_map","action_type":"SuggestStop","search_query":"mì Quảng"}""";
 Check((await assistant.AskMapAIAsync(followup)).Action == null, "Incomplete stopover does not guess endpoints");
 
+ai.Json = """{"selected_index":2,"reason":"Quán B gần tâm tìm kiếm hơn."}""";
+var compare = new AiRequest
+{
+    UserInput = "So sánh các quán vừa tìm",
+    ComparisonPlaces = [new(1, "Quán A", null, 600, null), new(2, "Quán B", null, 300, null)]
+};
+var callsBeforeComparison = ai.Calls;
+response = await assistant.AskMapAIAsync(compare);
+Check(ai.Calls == callsBeforeComparison + 1 && response.Action?.Type == "COMPARE_RESULT" &&
+    JsonSerializer.SerializeToElement(response.Action.Value).GetProperty("index").GetInt32() == 2,
+    "Gemini compares the submitted results in one call and selects a listed index");
+ai.Json = """{"selected_index":3,"reason":"Một điểm ngoài danh sách."}""";
+await Throws<MapAI.Domain.Exceptions.AiProviderException>(() => assistant.AskMapAIAsync(compare), "Comparison cannot recommend a missing result index");
+ai.Json = """{"category":"action_map","action_type":"SearchSequence","reference_location":"Cầu Rồng","steps":[{"category":"restaurant","query":"mì Quảng","around_previous":false},{"category":"cafe","radius_meters":1000,"around_previous":true}]}""";
+response = await assistant.AskMapAIAsync(new() { UserInput = "Ăn mì Quảng rồi tìm cà phê", SequenceSearch = true });
+Check(response.Action?.Type == "SEARCH_SEQUENCE" &&
+    JsonSerializer.SerializeToElement(response.Action.Value).GetProperty("steps")[1].GetProperty("radius").GetInt32() == 1000,
+    "Gemini extracts the sequence and radius for the map to execute");
+
 var handler = new OverpassHandler();
 using var http = new HttpClient(handler);
 var repository = new OsmRepository(http, NullLogger<OsmRepository>.Instance);

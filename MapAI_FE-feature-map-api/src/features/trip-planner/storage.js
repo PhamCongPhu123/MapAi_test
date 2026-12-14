@@ -73,3 +73,17 @@ export async function changeTrip(ownerId, id, title) {
   })
   changed()
 }
+
+export async function applyTripRevision(ownerId, original, result) {
+  if (!result.plan?.days?.length) throw new Error('Bản chỉnh sửa lịch trình bị thiếu.')
+  await tripDb.transaction('rw', tripDb.trips, tripDb.graphs, async () => {
+    const row = await tripDb.trips.get([ownerId, original.id])
+    if (!row || row.deleted || row.mutationId !== original.mutationId || row.revision !== original.revision)
+      throw new Error('Lịch trình đã thay đổi. Hãy tạo bản đề xuất mới.')
+    await storeTripGraph(result.graph)
+    await tripDb.trips.put({
+      ...row, plan: result.plan, mutationId: newTripId(), dirty: true, changedAt: Date.now(),
+    })
+  })
+  changed()
+}

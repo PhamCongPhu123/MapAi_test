@@ -276,8 +276,10 @@ const MapPage = () => {
       const state = conversation.current;
       const response = await askMapConversation(messageText, state, {
         language, service, locate: () => mapRef.current?.locateUser(true),
-        ask: () => service.ask(messageText, messages.slice(-5), lastAiPlace.current, localContext.current, {
+        findNearby: query => mapTools.find(query, false).then(result => result.places),
+        ask: options => service.ask(messageText, messages.slice(-5), lastAiPlace.current, localContext.current, {
           language, hasSearchContext: Boolean(state.places?.length || state.search),
+          ...options,
         }),
       });
       if (!isCurrent()) return;
@@ -290,7 +292,7 @@ const MapPage = () => {
       }
       if (response.search) {
         localContext.current = {};
-        response.suggestions = resultSuggestions(response.search, response.places.length, language === 'en-US');
+        response.suggestions = resultSuggestions(response.search, response.places.length, language === 'en-US', requestMode === 'online');
       }
       if (response.context) localContext.current = response.context;
       console.log("Raw AI Response received in MapPage:", response);
@@ -330,7 +332,7 @@ const MapPage = () => {
           if (result.selectedPlace !== undefined) lastAiPlace.current = result.selectedPlace;
           if (response.action.type === 'ROUTE_TO_NEAREST' && isMobile) setIsChatCollapsed(true);
           setMessages(prev => [...prev, { id: crypto.randomUUID(), type: 'ai', language, text: result.message, places: result.places,
-            suggestions: result.selectedPlace ? ['Chỉ đường đến đó', 'Xóa kết quả tìm kiếm'] : result.criteria ? resultSuggestions(result.criteria, result.places.length, language === 'en-US') : [],
+            suggestions: result.selectedPlace ? ['Chỉ đường đến đó', 'Xóa kết quả tìm kiếm'] : result.criteria ? resultSuggestions(result.criteria, result.places.length, language === 'en-US', requestMode === 'online') : [],
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           }]);
           void voice.assistant.speak(result.message, { language, offline: network.offline });

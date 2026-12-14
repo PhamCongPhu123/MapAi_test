@@ -12,6 +12,45 @@ const places = [
 const online = { mode: () => 'online' };
 const context = { search, places };
 
+test('comparison uses the visible result indexes and keeps the recommended route available', async () => {
+  const result = await askMapConversation('So sánh các quán vừa tìm', context, {
+    service: online,
+    ask: async ({ comparisonPlaces }) => {
+      assert.deepEqual(comparisonPlaces.map(({ index, name }) => [index, name]), [[1, 'Quán A'], [2, 'Quán B']]);
+      assert.equal(comparisonPlaces[0].rating, null);
+      return { message: 'Gợi ý quán B.', action: { type: 'COMPARE_RESULT', value: { index: 2 } } };
+    },
+  });
+  assert.deepEqual(result.suggestions, ['Chỉ đường đi bộ đến số 2']);
+  assert.equal(result.places, undefined, 'the recommendation leaves the numbered results intact');
+});
+
+test('multi-step search uses the named starting place then the first result as the next center', async () => {
+  const restaurant = { id: 'noodles', name: 'Mì Quảng A', categoryMapping: 'restaurant', lat: 16.0612, lng: 108.227 };
+  const cafe = { id: 'coffee', name: 'Cà phê B', categoryMapping: 'cafe', lat: 16.0612, lng: 108.228 };
+  const centers = [];
+  const result = await askMapConversation('Gần Cầu Rồng muốn ăn mì Quảng rồi tìm một quán cà phê trong vòng 1 km', {}, {
+    service: { ...online, search: async () => [] },
+    locate: () => assert.fail('the user specified a starting landmark'),
+    findNearby: async ({ lat, lng, category, radius }) => {
+      centers.push({ lat, lng, radius });
+      return category === 'restaurant' ? [{ ...restaurant, name: 'Nhà hàng khác' }, restaurant] : [cafe];
+    },
+    ask: async options => {
+      assert.equal(options.sequenceSearch, true);
+      return { action: { type: 'SEARCH_SEQUENCE', value: { start: 'Cầu Rồng', steps: [
+        { category: 'restaurant', query: 'mì Quảng', radius: 2000, aroundPrevious: false },
+        { category: 'cafe', radius: 1000, aroundPrevious: true },
+      ] } } };
+    },
+  });
+  assert.deepEqual(centers, [
+    { lat: center.lat, lng: center.lng, radius: 2000 },
+    { lat: restaurant.lat, lng: restaurant.lng, radius: 1000 },
+  ]);
+  assert.deepEqual(result.places.map(place => place.id), ['noodles', 'coffee']);
+});
+
 test('a named bus stop returns one exact match and excludes unrelated stops', async () => {
   const stop = { name: 'Bến xe buýt Việt Hàn', categoryMapping: 'bus', lat: 15.974, lng: 108.254 };
   const service = {

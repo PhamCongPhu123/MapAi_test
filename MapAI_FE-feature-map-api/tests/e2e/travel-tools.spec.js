@@ -55,6 +55,7 @@ test('SOS keeps manual addresses and can save a map pin without address text', a
 });
 
 test('a saved itinerary opens its walking leg in MapAI and keeps other stops available', async ({ page, context }) => {
+  test.setTimeout(75000);
   const nodes = [[108.22, 16.06], [108.225, 16.062], [108.229, 16.063]];
   const stop = (name, index) => ({
     slot: index, minutes: 45, costVnd: 0, reason: 'Điểm tham quan', walkMeters: index ? 600 : null,
@@ -67,6 +68,12 @@ test('a saved itinerary opens its walking leg in MapAI and keeps other stops ava
       { stops: [stop('Bờ sông Hàn', 0), stop('Bảo tàng Đà Nẵng', 2)] },
     ] },
   };
+  const revision = structuredClone(generate);
+  revision.plan.days[1].stops = [
+    { ...stop('Bờ sông Hàn', 0), startMinute: 480 },
+    { ...stop('Bảo tàng Mỹ thuật', 1), startMinute: 750 },
+    { ...stop('Bảo tàng Đà Nẵng', 2), startMinute: 870 },
+  ];
   await page.addInitScript(() => localStorage.setItem('accessToken', `header.${btoa(JSON.stringify({ sub: 'trip-test' }))}.signature`));
   await mockStreetTiles(page);
   const calls = [];
@@ -75,6 +82,7 @@ test('a saved itinerary opens its walking leg in MapAI and keeps other stops ava
     calls.push(path);
     const response = path.endsWith('/auth/me') ? { id: 'trip-test', fullName: 'Travel Test', role: 'User' }
       : path.endsWith('/trip-planner/generate') ? generate
+      : path.endsWith('/trip-planner/revise') ? revision
       : path.endsWith('/trip-planner/sync') ? { ownerId: 'trip-test', trips: [] } : [];
     return route.fulfill({ json: response, headers: { 'access-control-allow-origin': '*' } });
   });
@@ -103,4 +111,17 @@ test('a saved itinerary opens its walking leg in MapAI and keeps other stops ava
   await page.getByRole('link', { name: 'Quay lại lịch trình' }).click();
   await expect(page.getByRole('button', { name: 'Ngày 2', exact: true })).toHaveAttribute('aria-pressed', 'true');
   expect(calls.filter(path => path.endsWith('/map/direction'))).toEqual([]);
+
+  await page.getByRole('textbox', { name: 'Chỉnh lịch trình bằng AI', exact: true }).fill('Thêm Bảo tàng Mỹ thuật vào lúc 12:30 ngày 2.');
+  await page.getByRole('button', { name: 'Tạo bản xem trước' }).click();
+  const preview = page.getByRole('region', { name: 'Chỉnh lịch trình bằng AI' });
+  await preview.getByRole('button', { name: 'Ngày 2', exact: true }).click();
+  await expect(preview.getByText('Bảo tàng Mỹ thuật', { exact: true })).toBeVisible();
+  await expect(preview.locator('.planner-slot').filter({ hasText: '12:30' })).toBeVisible();
+  const savedTimeline = page.getByRole('region', { name: 'Lịch trình du lịch' }).locator(':scope > ol.planner-timeline');
+  await expect(savedTimeline.getByText('Bảo tàng Mỹ thuật', { exact: true })).toHaveCount(0);
+  await preview.getByRole('button', { name: 'Áp dụng lịch trình' }).click();
+  await expect(savedTimeline.getByText('Bảo tàng Mỹ thuật', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(savedTimeline.getByText('Bảo tàng Mỹ thuật', { exact: true })).toBeVisible();
 });

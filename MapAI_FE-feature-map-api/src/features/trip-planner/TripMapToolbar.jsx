@@ -2,7 +2,7 @@ import { ArrowLeft, CalendarDays, ChevronDown, ChevronRight, MapPin } from 'luci
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../i18n/useI18n'
-import { formatTime, SLOTS, TRIP_PLANNER_PATH } from './config'
+import { formatTime, tripStopTime, TRIP_PLANNER_PATH } from './config'
 import { tripSearch } from './mapTrip'
 
 export default function TripMapToolbar({ tripMap, onSelect }) {
@@ -54,14 +54,18 @@ export default function TripMapToolbar({ tripMap, onSelect }) {
         {active && <button type="button" className="community-secondary" onClick={() => select(trip.id, dayIndex)}>{t('Xem cả ngày')}</button>}
       </div>
       <ol>
-        {stops.map(({ index, place, slot }) => <li key={index}>
+        {stops.map(stop => {
+          const { index, place } = stop
+          const time = tripStopTime(stop)
+          return <li key={index}>
           <button type="button" aria-current={active?.index === index ? 'step' : undefined}
             onClick={() => select(trip.id, dayIndex, index)}>
             <span className="trip-map-stop-number">{index + 1}</span>
-            <span className="min-w-0"><strong>{place.name}</strong>{SLOTS[slot] && <small>{formatTime(SLOTS[slot].start)} · {t(SLOTS[slot].name)}</small>}</span>
+            <span className="min-w-0"><strong>{place.name}</strong>{time && <small>{formatTime(time.start)} · {t(time.name)}</small>}</span>
             <MapPin size={16} className="ml-auto shrink-0" aria-hidden="true" />
           </button>
-        </li>)}
+        </li>
+        })}
       </ol>
       <Link to="/map" className="community-secondary">{t('Đóng lịch trình trên bản đồ')}</Link>
     </div>}

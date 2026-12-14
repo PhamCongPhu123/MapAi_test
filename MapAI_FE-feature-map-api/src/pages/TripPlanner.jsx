@@ -13,6 +13,7 @@ import { tripDayIndex, tripSearch } from '../features/trip-planner/mapTrip'
 import { changeTrip, saveGeneratedTrip, tripDb } from '../features/trip-planner/storage'
 import { ensureTripGraph } from '../features/trip-planner/sync'
 import TripPreferenceForm from '../features/trip-planner/TripPreferenceForm'
+import TripRevisionEditor from '../features/trip-planner/TripRevisionEditor'
 import TripTimeline from '../features/trip-planner/TripTimeline'
 import './TripPlanner.css'
 
@@ -259,6 +260,7 @@ export default function TripPlanner() {
                 <TripTitle key={'title-' + active.id} trip={active} graphReady={Boolean(graph)}
                   onRename={(name) => changeTrip(ownerId, active.id, name)}
                   onDelete={() => changeTrip(ownerId, active.id, null)} />
+                <TripRevisionEditor key={ownerId + ':' + active.id} trip={active} online={online} signedIn={signedIn} />
                 {saved.sync?.error ? (
                   <p className="planner-muted">{t(saved.sync.error)} {t("Lịch trình vẫn có trên thiết bị.")}</p>
                 ) : saved.sync?.conflict ? (

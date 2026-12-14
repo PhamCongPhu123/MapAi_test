@@ -41,13 +41,16 @@ namespace MapAI.Application.Services
             var en = request.Language == "en-US";
             try
             {
+                if (request.ComparisonPlaces is not null)
+                    return await ComparePlacesAsync(request, en);
+
                 // TẦNG 1: ROUTER - Phân loại ý định
-                var route = MapCommandRouter.TryParse(request.UserInput);
+                var route = request.SequenceSearch ? null : MapCommandRouter.TryParse(request.UserInput);
                 var text = MapAI.Domain.Models.Places.UnifiedPlaceRules.Normalize(request.UserInput);
                 // Keep spatial constraints and references for the intent router.
                 var contextual = System.Text.RegularExpressions.Regex.IsMatch(text, @"\b(?:quanh|around|near|ghe|tien duong|stop at|on the way)\s+|\b(?:gan day|gan toi|gan nhat|gan vi tri|nearby)\b")
                     || (request.HasSearchContext && System.Text.RegularExpressions.Regex.IsMatch(text, @"\b(thu|so|result|first|second|third|ban kinh|radius)\b"));
-                if (route == null && _places != null && !contextual) {
+                if (!request.SequenceSearch && route == null && _places != null && !contextual) {
                     var named = System.Text.RegularExpressions.Regex.Match(request.UserInput.Trim(), @"^(?:please\s+)?(?<verb>find|search for|look for|directions to|navigate to|take me to|route to|get directions to)\s+(?<query>.+)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                     if (named.Success) return await SearchPlacesAsync(named.Groups["query"].Value, !new[] { "find", "search for", "look for" }.Contains(named.Groups["verb"].Value.ToLowerInvariant()), en);
 
@@ -59,7 +62,9 @@ namespace MapAI.Application.Services
                 if (route == null)
                 {
                     var routerJson = await _aiRepository.CallGeminiAsync(
-                        AiPrompt.ROUTER_SYSTEM_PROMPT,
+                        AiPrompt.ROUTER_SYSTEM_PROMPT + (request.SequenceSearch
+                            ? "\nƯu tiên SearchSequence cho yêu cầu tìm nhiều loại điểm theo thứ tự. Nếu thiếu yêu cầu của từng bước, trả error."
+                            : ""),
                         AiPrompt.ROUTER_SCHEMA,
                         request.UserInput,
                         request.ChatHistory
@@ -72,6 +77,8 @@ namespace MapAI.Application.Services
                 {
                     return ErrorResponse(en);
                 }
+                if (request.SequenceSearch && route.ActionType != "SearchSequence")
+                    return new() { Message = Choose(en, "Hãy nêu rõ các điểm bạn muốn tìm theo thứ tự, ví dụ ăn mì Quảng rồi tìm cà phê.", "Specify the places to find in order, for example noodles followed by a cafe.") };
 
                 _logger.LogInformation("AI Route Decision: {Category}, {ActionType}", route.Category, route.ActionType);
 
@@ -124,6 +131,31 @@ namespace MapAI.Application.Services
         {
             var type = route.ActionType;
             var en = request.Language == "en-US";
+            if (type == "SearchSequence")
+            {
+                var steps = route.Steps;
+                if (steps is not { Length: >= 2 and <= 3 } || steps[0]?.AroundPrevious != false ||
+                    route.ReferenceLocation?.Length > 150 || steps.Any(step => step is null ||
+                        MapPlaceCategories.Find(step.Category) is null || step.Query?.Length > 100 ||
+                        step.RadiusMeters is < 100 or > 20000))
+                    return new() { Message = Choose(en, "Hãy chỉ rõ 2–3 bước tìm địa điểm và bán kính từ 100 m đến 20 km.", "Specify 2–3 place searches with radii from 100 m to 20 km.") };
+
+                return new()
+                {
+                    Message = Choose(en, "Đang tìm các điểm theo thứ tự bạn yêu cầu.", "Searching for the places in order."),
+                    Action = new() { Type = "SEARCH_SEQUENCE", Value = new
+                    {
+                        start = route.ReferenceLocation,
+                        steps = steps.Select(step => new
+                        {
+                            category = MapPlaceCategories.Find(step.Category)!.Id,
+                            query = step.Query?.Trim(),
+                            radius = step.RadiusMeters ?? 2000,
+                            aroundPrevious = step.AroundPrevious
+                        })
+                    } }
+                };
+            }
             if (_places != null && type is "Location" or "Direction" or "CityWide")
                 return await SearchPlacesAsync(route.TargetLocation ?? route.SearchQuery ?? request.UserInput, type == "Direction", en);
 
@@ -325,6 +357,36 @@ namespace MapAI.Application.Services
         }
 
         private static string Choose(bool en, string vi, string english) => en ? english : vi;
+
+        private async Task<AiFinalResponse> ComparePlacesAsync(AiRequest request, bool en)
+        {
+            if (request.ComparisonPlaces is not { Length: >= 2 and <= 10 } places
+                || places.Any(place => place is null || string.IsNullOrWhiteSpace(place.Name))
+                || places.Select(place => place.Index).Distinct().Count() != places.Length)
+                return new() { Message = Choose(en, "Hãy tìm ít nhất hai địa điểm trước khi yêu cầu so sánh.", "Find at least two places before asking for a comparison.") };
+
+            var input = JsonSerializer.Serialize(new { question = request.UserInput, places }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            var result = await _aiRepository.CallGeminiAsync(
+                AiPrompt.COMPARE_PLACES_PROMPT + (en ? "\nAnswer in English." : "\nTrả lời bằng tiếng Việt."),
+                new
+                {
+                    type = "object",
+                    properties = new { selected_index = new { type = "integer" }, reason = new { type = "string" } },
+                    required = new[] { "selected_index", "reason" }
+                }, input);
+            var comparison = JsonSerializer.Deserialize<LocationPickerResponse>(result);
+            if (string.IsNullOrWhiteSpace(comparison?.Reason) || comparison.Reason.Length > 1000 ||
+                (comparison.SelectedIndex != 0 && !places.Any(place => place.Index == comparison.SelectedIndex)))
+                throw new AiProviderException(502, "AI_INVALID_RESPONSE", "Dịch vụ AI trả về so sánh chưa hợp lệ. Vui lòng thử lại.");
+
+            return new()
+            {
+                Message = comparison.Reason.Trim(),
+                Action = comparison.SelectedIndex > 0
+                    ? new() { Type = "COMPARE_RESULT", Value = new { index = comparison.SelectedIndex } }
+                    : null
+            };
+        }
 
         private AiFinalResponse ErrorResponse(bool en = false)
         {

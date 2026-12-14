@@ -56,7 +56,7 @@ async function nearby(search, service, en) {
   };
 }
 
-export function resultSuggestions(search, count, en) {
+export function resultSuggestions(search, count, en, online = false) {
   const suggestions = [];
   if (search) {
     const radius = count > 1 ? Math.round(search.radius / 2) : search.radius * 2;
@@ -64,6 +64,7 @@ export function resultSuggestions(search, count, en) {
   }
   if (count) suggestions.push(en ? 'Walking directions to result 1' : 'Chỉ đường đi bộ đến số 1');
   if (count > 1) suggestions.push(en ? 'Walking directions to result 2' : 'Chỉ đường đi bộ đến số 2');
+  if (online && count > 1) suggestions.push(en ? 'Compare the results' : 'So sánh các kết quả vừa tìm');
   return suggestions;
 }
 
@@ -120,8 +121,59 @@ async function planStopover({ from, to, query, mode = 'foot' }, service, en) {
   }
 }
 
+async function runSearchSequence(value, service, locate, findNearby, en) {
+  const steps = value?.steps;
+  if (!Array.isArray(steps) || steps.length < 2 || steps.length > 3 || steps[0]?.aroundPrevious !== false ||
+      steps.some(step => !step || !UTILITY_CATEGORIES.some(([id]) => id === step.category) ||
+        !Number.isInteger(step.radius) || step.radius < 100 || step.radius > 20000 ||
+        typeof step.aroundPrevious !== 'boolean' || (step.query != null && typeof step.query !== 'string'))) {
+    return { message: en ? 'Please specify the places to find in order.' : 'Hãy nêu rõ từng điểm bạn muốn tìm theo thứ tự.' };
+  }
+  const start = value.start && !nearMe.test(normalize(value.start)) ? await resolvePlace(value.start, service) : await locate();
+  if (!start || !Number.isFinite(start.lat) || !Number.isFinite(start.lng)) {
+    return { message: en ? 'Choose a starting place or allow location access.' : 'Chưa lấy được điểm bắt đầu. Hãy nhập tên địa điểm hoặc cho phép định vị.' };
+  }
+  const places = [];
+  for (const [index, step] of steps.entries()) {
+    if (service.mode() !== 'online') break;
+    const center = step.aroundPrevious ? places.at(-1) : start;
+    const [, label] = UTILITY_CATEGORIES.find(([id]) => id === step.category);
+    const term = normalize(step.query);
+    const query = { lat: center.lat, lng: center.lng, category: step.category, radius: step.radius };
+    const [locations, named] = await Promise.allSettled([
+      findNearby(query),
+      term ? service.search(step.query) : Promise.resolve([]),
+    ]);
+    if (service.mode() !== 'online') break;
+    if (locations.status === 'rejected' && (!term || named.status === 'rejected'))
+      return { message: en ? `The map search for step ${index + 1} is unavailable. Try again shortly.`
+        : `Dịch vụ tìm kiếm cho bước ${index + 1} đang gián đoạn. Hãy thử lại.`, places, pending: null };
+    const results = [
+      ...(locations.value || []),
+      ...(named.value || []).filter(place => place.categoryMapping === step.category),
+    ];
+    const candidates = results.filter(validPlace)
+      .filter(place => !term || [place.name, place.address, ...(place.tags || [])].some(field => normalize(field).includes(term)))
+      .filter(place => !places.some(previous => previous.id === place.id))
+      .map(place => ({ ...place, distanceMeters: distanceMeters(center, place) }))
+      .filter(place => place.distanceMeters <= step.radius)
+      .sort((a, b) => a.distanceMeters - b.distanceMeters);
+    if (!candidates.length) {
+      const message = en ? `Step ${index + 1}: no match for ${step.query || label} near ${center.name || 'your location'}.`
+        : `Bước ${index + 1}: chưa tìm thấy ${step.query || label.toLowerCase()} trong phạm vi ${step.radius} m quanh ${center.name || 'vị trí của bạn'}.`;
+      return { message, places, pending: null };
+    }
+    places.push(candidates[0]);
+  }
+  return {
+    message: en ? `Places in order: ${places.map(place => place.name).join(' → ')}.`
+      : `Các điểm theo thứ tự bạn yêu cầu: ${places.map(place => place.name).join(' → ')}.`,
+    places, pending: null,
+  };
+}
+
 // Resolve references only against the ordered snapshot displayed in this map session.
-export async function askMapConversation(text, state, { service, locate, language, ask }) {
+export async function askMapConversation(text, state, { service, locate, findNearby, language, ask }) {
   const en = language === 'en-US';
   const offline = service.mode() === 'offline';
   const key = normalize(text);
@@ -141,6 +193,30 @@ export async function askMapConversation(text, state, { service, locate, languag
   if (via) {
     if (unsupportedMode) return modeHelp;
     return planStopover({ from: via[1], to: via[2], query: via[3], mode }, service, en);
+  }
+  const refersToResults = /\b(?:trong so|trong danh sach|vua tim|ket qua|cac quan nay|cac dia diem nay|among|from the results)\b/.test(key);
+  const compares = (refersToResults && /\b(?:so sanh|compare|nen chon|nen di|phu hop|goi y|recommend|which)\b/.test(key)) ||
+    /^(?:so sanh|compare)$/.test(key);
+  const requests = key.split(/\b(?:roi|sau do|ke tiep|tiep theo|then|followed by)\b/).map(part => part.trim()).filter(Boolean);
+  const sequenceSearch = requests.length >= 2 &&
+    requests.every(part => utilityCategory(part) || /\b(?:tim|an|uong|find|eat)\b/.test(part));
+  if (compares || sequenceSearch) {
+    if (offline) return { message: en ? 'AI comparison and multi-step search need an internet connection.'
+      : 'So sánh bằng AI và tìm theo nhiều bước cần kết nối mạng.' };
+    if (sequenceSearch && !compares) {
+      const reply = await ask({ sequenceSearch: true });
+      return reply.action?.type === 'SEARCH_SEQUENCE' ? runSearchSequence(reply.action.value, service, locate, findNearby, en) : reply;
+    }
+    const comparisonPlaces = (state.places || []).slice(0, 10).map((place, index) => ({
+      index: index + 1, name: place.name.slice(0, 255), address: typeof place.address === 'string' ? place.address.slice(0, 240) : null,
+      distanceMeters: Number.isFinite(place.distanceMeters) && place.distanceMeters <= 20000 ? Math.round(place.distanceMeters) : null,
+      rating: Number.isFinite(place.rating) && place.rating > 0 && place.rating <= 5 ? place.rating : null,
+    }));
+    if (comparisonPlaces.length < 2) return { message: en ? 'Find at least two places first.' : 'Hãy tìm ít nhất hai địa điểm trước khi yêu cầu so sánh.' };
+    const reply = await ask({ comparisonPlaces });
+    const index = reply.action?.type === 'COMPARE_RESULT' ? reply.action.value?.index : null;
+    if (!comparisonPlaces.some(place => place.index === index)) return reply;
+    return { message: reply.message, suggestions: [en ? `Walking directions to result ${index}` : `Chỉ đường đi bộ đến số ${index}`] };
   }
 
   const missingSearch = { message: en ? 'Search around a place first.' : 'Hãy tìm quanh một địa điểm trước khi đổi bán kính.' };
@@ -206,6 +282,9 @@ export async function askMapConversation(text, state, { service, locate, languag
   }
 
   const reply = await ask();
+  if (reply.action?.type === 'SEARCH_SEQUENCE' && !offline) {
+    return runSearchSequence(reply.action.value, service, locate, findNearby, en);
+  }
   if (reply.action?.type === 'REFINE_RADIUS') {
     if (!search) return missingSearch;
     return nearby({ ...search, radius: reply.action.value?.radius }, service, en);
