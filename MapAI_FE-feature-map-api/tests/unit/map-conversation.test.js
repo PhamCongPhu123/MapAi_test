@@ -12,6 +12,23 @@ const places = [
 const online = { mode: () => 'online' };
 const context = { search, places };
 
+test('a named bus stop returns one exact match and excludes unrelated stops', async () => {
+  const stop = { name: 'Bến xe buýt Việt Hàn', categoryMapping: 'bus', lat: 15.974, lng: 108.254 };
+  const service = {
+    mode: () => 'offline',
+    search: async () => [
+      { ...stop, name: 'Bệnh viện Hoàn Mỹ' },
+      { ...stop, name: 'Viet Han (to Hoi An)' },
+      stop,
+    ],
+  };
+  const ask = () => assert.fail('Named bus stop searches should resolve directly');
+  const result = await askMapConversation('Tìm xe buýt Việt Hàn', {}, { service, ask });
+  assert.deepEqual(result.places, [stop]);
+  const missing = await askMapConversation('Tìm bến xe buýt Không Tồn Tại', {}, { service, ask });
+  assert.deepEqual(missing.places, []);
+});
+
 test('nearby activity phrases become map searches with no fixed center', async () => {
   for (const mode of ['online', 'offline']) {
     for (const [text, category, radius] of [

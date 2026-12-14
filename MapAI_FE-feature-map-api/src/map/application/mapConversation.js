@@ -169,6 +169,20 @@ export async function askMapConversation(text, state, { service, locate, languag
     if (!center) return { message: en ? 'Please specify a more precise center.' : 'Chưa tìm thấy tâm tìm kiếm. Hãy nhập tên địa điểm cụ thể hơn.' };
     return nearby({ center, category: category.id, radius: radius ?? 2000 }, service, en);
   }
+  const busPrefix = /^(?:(?:ben |tram )?xe (?:buyt|bus)|bus (?:stop|station)) /;
+  const namedStop = simpleQuery.match(busPrefix);
+  if (namedStop && !aroundMe && !around && radius === null &&
+      !/\b(gan nhat|nearest|closest|theo huong|nhung|cac|danh sach)\b/.test(key)) {
+    const name = simpleQuery.slice(namedStop[0].length);
+    const results = (await service.search(`ben xe buyt ${name}`))
+      .filter(place => place.categoryMapping === 'bus' && validPlace(place));
+    const withoutPrefix = place => normalize(place.name).replace(busPrefix, '');
+    const best = results.find(place => withoutPrefix(place) === name) ||
+      results.find(place => ` ${withoutPrefix(place)} `.includes(` ${name} `));
+    return best
+      ? { message: en ? `Found ${best.name}.` : `Đã tìm thấy ${best.name}.`, places: [best] }
+      : { message: en ? 'No matching bus stop was found.' : 'Chưa tìm thấy bến xe buýt khớp với tên này.', places: [] };
+  }
   if (radius !== null && /^(?:hay |vui long )?(thu hep|thu nho|mo rong|tang|giam|con |ban kinh|doi ban kinh|radius|narrow|expand|within)/.test(key)) {
     if (!search) return missingSearch;
     return nearby({ ...search, radius }, service, en);

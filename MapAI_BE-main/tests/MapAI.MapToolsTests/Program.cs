@@ -163,8 +163,8 @@ Check(snapshot.Places.Any(p => p.Source == "mapai") &&
     snapshot.Places.Any(p => p.Source == "openstreetmap" && p.SnapshotDate != null),
     "Both MapAI contributions and bundled OpenStreetMap restaurants remain searchable during an Overpass outage");
 Check(snapshot.Places.All(p => p.Category == "restaurant" && p.DistanceMeters <= 1000) &&
-    snapshot.Warnings.Single().Contains("bản lưu OpenStreetMap"),
-    "The OpenStreetMap snapshot respects the GPS radius and discloses the source");
+    snapshot.Warnings.Count == 0,
+    "The OpenStreetMap snapshot respects the GPS radius without adding a warning when results are available");
 await Throws<HttpRequestException>(() => repository.SearchCategoryNearbyAsync(16, 108, "fuel", 5000), "Partial Overpass response is not accepted as a complete empty search");
 Console.WriteLine($"PASS: {passed} map-tool assertions (provider/model fixtures; no live Gemini call).");
 
