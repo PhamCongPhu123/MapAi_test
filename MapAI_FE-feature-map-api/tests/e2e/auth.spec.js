@@ -78,7 +78,26 @@ test('unverified user can resend email and sees cooldown errors', async ({ page 
   expect(attempts).toBe(2);
 });
 
-test('registration omits role and keeps verification instructions visible on login', async ({ page }) => {
+test('registration without email verification leads directly to sign-in', async ({ page }) => {
+  let registration;
+  await page.route('**/auth/register', route => {
+    registration = route.request().postDataJSON();
+    return route.fulfill({ json: {
+      requiresEmailVerification: false,
+      message: 'Đăng ký thành công. Bạn có thể đăng nhập ngay.',
+    }, headers });
+  });
+  await fillRegistration(page);
+  await expect(page).toHaveURL(/\/login$/);
+  expect(registration).toMatchObject({ email, password });
+  expect(registration).not.toHaveProperty('role');
+  await expect(page.getByRole('textbox', { name: 'Email', exact: true })).toHaveValue(email);
+  await expect(page.getByLabel('Mật khẩu', { exact: true })).toHaveValue('');
+  await expect(page.getByRole('status')).toHaveText('Đăng ký thành công. Bạn có thể đăng nhập ngay.');
+  await expect(page.getByRole('button', { name: 'Gửi lại email xác thực' })).toHaveCount(0);
+});
+
+test('older APIs can still show required verification instructions on login', async ({ page }) => {
   let registration;
   await page.route('**/auth/register', route => {
     registration = route.request().postDataJSON();

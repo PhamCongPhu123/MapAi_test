@@ -63,11 +63,14 @@ export default function Register() {
         phoneNumber,
         dateOfBirth: new Date().toISOString(), // Mock, trong thực tế nên có input date
       };
-      await register(userData);
-      addToast("Đăng ký thành công! Vui lòng xác thực email.", "success");
+      const result = await register(userData);
+      const verificationRequired = result.requiresEmailVerification === true;
       navigate("/login", { state: {
-        registeredEmail: email.trim(), verificationRequired: true,
-        verificationMessage: 'Đăng ký thành công. Hãy mở email xác thực (kiểm tra cả Spam), sau đó đăng nhập. Bạn không cần chờ quản trị viên duyệt.'
+        registeredEmail: email.trim(),
+        verificationRequired,
+        registrationMessage: result.message || (verificationRequired
+          ? 'Đăng ký thành công. Hãy mở email xác thực (kiểm tra cả Spam), sau đó đăng nhập. Bạn không cần chờ quản trị viên duyệt.'
+          : 'Đăng ký thành công. Bạn có thể đăng nhập ngay.')
       } });
     } catch (err) {
       if (err.code === 'VERIFICATION_EMAIL_UNAVAILABLE') {
@@ -102,7 +105,7 @@ export default function Register() {
         >
           <div className="text-center mb-6">
             <h1 className="text-2xl font-black text-white mb-1.5 tracking-tight">{t("Đăng ký MapAI")}</h1>
-            <p className="text-slate-400 text-sm">Tạo tài khoản và xác thực email để bắt đầu</p>
+            <p className="text-slate-400 text-sm">{t("Tạo tài khoản bằng email và mật khẩu")}</p>
           </div>
 
           <motion.div 

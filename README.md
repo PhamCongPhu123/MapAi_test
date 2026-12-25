@@ -104,7 +104,7 @@ Tìm địa điểm quanh GPS kết hợp đóng góp đã duyệt của MapAI v
 | Tính năng | Cấu hình |
 | --- | --- |
 | Tạo lịch trình, dịch ảnh và hội thoại Gemini | Đặt `GeminiConfig:ApiKey` ở backend. Dùng `GeminiConfig:VisionModel` nếu muốn chọn model riêng cho dịch ảnh. [Thiết lập Gemini](MapAI_BE-main/AI_CHAT_SETUP.md) |
-| Đăng ký, xác thực email và đặt lại mật khẩu | Thiết lập `MailSetting:Host`, `Port`, `Mail` và `Password` cho SMTP STARTTLS. Sau khi đăng ký, mở thư xác thực rồi đăng nhập. [Thiết lập email](MapAI_BE-main/MAIL_SENDER_SETUP.md) |
+| Đặt lại mật khẩu và gửi lại xác thực cho tài khoản cũ | Thiết lập `MailSetting:Host`, `Port`, `Mail` và `Password` cho SMTP STARTTLS. Tài khoản mới đăng nhập bằng email và mật khẩu ngay sau khi đăng ký. [Thiết lập email](MapAI_BE-main/MAIL_SENDER_SETUP.md) |
 | Đăng nhập Google trên web | Đặt `Google:ClientId` ở backend và cùng giá trị ở `VITE_GOOGLE_CLIENT_ID` trong `.env.local`. [Hướng dẫn xác thực](MapAI_BE-main/AUTH_INTEGRATION.md) |
 | Tải ảnh hồ sơ và ảnh đóng góp | Cấu hình `Supabase:Url` và `Supabase:ServiceRoleKey` ở backend. [Hướng dẫn đóng góp](COMMUNITY.md) |
 

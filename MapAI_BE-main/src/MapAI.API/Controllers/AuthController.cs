@@ -73,7 +73,7 @@ namespace MapAI.API.Controllers
             try
             {
                 await _authService.RegisterAsync(request);
-                return Ok(new { requiresEmailVerification = true, message = "Đăng ký thành công. Vui lòng kiểm tra email để xác thực tài khoản; không cần quản trị viên duyệt." });
+                return Ok(new { requiresEmailVerification = false, message = "Đăng ký thành công. Bạn có thể đăng nhập ngay." });
             }
             catch (Exception ex)
             {

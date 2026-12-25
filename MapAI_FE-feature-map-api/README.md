@@ -16,7 +16,7 @@ Nhánh tích hợp **`work-unified`** dùng chung online, offline và Capacitor.
 
 🔑 **Cấu hình ChatAI:** Khi Gemini báo khóa không hợp lệ, xem [cách tạo khóa riêng, lưu bằng .NET User Secrets và chạy lại backend](../MapAI_BE-main/AI_CHAT_SETUP.md).
 
-🔐 **Đăng ký/đăng nhập:** Người dùng tự xác thực email, không cần admin duyệt. Xem [cách xác thực, gửi lại email và cấu hình gửi thư](../MapAI_BE-main/AUTH_INTEGRATION.md).
+🔐 **Đăng ký và đăng nhập** ngay bằng email và mật khẩu. Xem [hướng dẫn đăng nhập và khôi phục tài khoản](../MapAI_BE-main/AUTH_INTEGRATION.md).
 
 🗺️ **Bản đồ đường phố và GPS:** Bản đồ OpenFreeMap không cần API key, dùng cùng style cho cả online và offline. Xem [cách bật định vị trên Windows và kiểm tra bản đồ](MAP_AND_LOCATION.md).
 
