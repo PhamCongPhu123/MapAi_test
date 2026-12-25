@@ -144,6 +144,12 @@ namespace MapAI.API.Controllers
             }
         }
 
+        [HttpGet("google-config")]
+        public IActionResult GoogleConfig([FromServices] IConfiguration configuration)
+        {
+            return Ok(new { clientId = configuration["Google:ClientId"]?.Trim() });
+        }
+
         [HttpPost("google-login")]
         public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginRequest request)
         {

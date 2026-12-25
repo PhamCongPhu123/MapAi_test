@@ -24,6 +24,50 @@ async function fillRegistration(page) {
   await page.getByRole('button', { name: 'Tạo tài khoản MapAI' }).click();
 }
 
+test('Google sign-in uses the public Client ID and submits the Google credential', async ({ page }) => {
+  const clientId = 'mapai-test.apps.googleusercontent.com';
+  const credential = 'test-google-credential';
+  await page.route('**/auth/google-config', route => route.fulfill({ json: { clientId }, headers }));
+  await page.route('https://accounts.google.com/gsi/client*', route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `
+      (() => {
+        let config;
+        window.google = { accounts: { id: {
+          initialize(options) { config = options; },
+          renderButton(container) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = 'Đăng nhập với Google';
+            button.dataset.clientId = config.client_id;
+            button.onclick = () => config.callback({ credential: ${JSON.stringify(credential)} });
+            container.replaceChildren(button);
+          },
+        } } };
+      })();
+    `,
+  }));
+  await page.route('**/auth/google-login', route => {
+    expect(route.request().postDataJSON()).toEqual({ idToken: credential });
+    return route.fulfill({ status: 403, json: { message: 'Tài khoản thử nghiệm chưa được cấp quyền.' }, headers });
+  });
+
+  await page.goto('/login');
+  const googleButton = page.getByRole('button', { name: 'Đăng nhập với Google', exact: true });
+  await expect(googleButton).toBeEnabled();
+  await expect(googleButton).toHaveAttribute('data-client-id', clientId);
+  await googleButton.click();
+  await expect(page.getByRole('alert')).toHaveText('Tài khoản thử nghiệm chưa được cấp quyền.');
+});
+
+test('email login remains available when Google has no Client ID', async ({ page }) => {
+  await page.route('**/auth/google-config', route => route.fulfill({ json: { clientId: null }, headers }));
+  await page.goto('/login');
+  await expect(page.getByText('Đăng nhập Google hiện không khả dụng.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Đăng nhập với Google', exact: true })).toBeDisabled();
+  await expect(page.locator('form').getByRole('button', { name: 'Đăng nhập', exact: true })).toBeEnabled();
+});
+
 test('incorrect password shows a clear warning and saves no session', async ({ page }) => {
   await page.route('**/auth/login', route => route.fulfill({
     status: 401, json: { code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' }, headers,

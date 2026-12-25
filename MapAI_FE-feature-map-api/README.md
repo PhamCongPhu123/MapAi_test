@@ -92,7 +92,7 @@ Khởi động PostgreSQL và API .NET theo [hướng dẫn chạy dự án ở 
 VITE_API_BASE_URL=http://localhost:5281/api/v1
 ```
 
-Bản đồ dùng OpenFreeMap. Tùy chọn `VITE_GOOGLE_CLIENT_ID` dùng để bật nút đăng nhập Google trên web.
+Bản đồ dùng OpenFreeMap. Nút đăng nhập Google sử dụng Client ID từ backend hoặc giá trị `VITE_GOOGLE_CLIENT_ID` nếu đã đặt. Xem [cấu hình Google cho địa chỉ web](../MapAI_BE-main/AUTH_INTEGRATION.md#5-google-login-flow).
 
 ```bash
 npm ci

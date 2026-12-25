@@ -55,6 +55,7 @@ Bản sửa không yêu cầu migration mới. Với tài khoản tạo từ for
 | `/resend-verification` | `POST` | `{ "email": "user@example.com" }` | Sends a new verification link to an account awaiting verification. Generic success for active, unknown or disabled emails. |
 | `/forgot-password`| `POST` | `ForgotPasswordRequest` | Sends a reset link to the user's email. |
 | `/reset-password`| `POST` | `ResetPasswordRequest` | Updates the password using a reset token. |
+| `/google-config` | `GET` | None | Returns the public Google OAuth Client ID. |
 | `/google-login`| `POST` | `GoogleLoginRequest`| Authenticates via Google IdToken. |
 
 ---
@@ -126,6 +127,10 @@ Expected auth failures return `{ "code": "...", "message": "..." }`. Model valid
 ---
 
 ## 5. Google Login Flow
+Trong Google Cloud, tạo OAuth Client ID loại **Web application** và thêm địa chỉ frontend vào **Authorized JavaScript origins**. Ví dụ, thêm `http://localhost:5175` khi chạy Vite cổng 5175 và thêm URL HTTPS của Cloudflare Pages khi triển khai.
+
+Đặt `Google:ClientId` ở backend bằng OAuth Client ID đó. Trang đăng nhập lấy Client ID công khai từ backend. Nếu đã đặt `VITE_GOOGLE_CLIENT_ID` trong frontend, dùng cùng giá trị và khởi động lại Vite sau khi đổi.
+
 1.  Frontend uses Google SDK to obtain an `idToken`.
 2.  Send `idToken` to `/google-login`.
 3.  The BE will automatically create a user if they don't exist.

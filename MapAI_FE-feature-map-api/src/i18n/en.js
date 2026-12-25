@@ -166,6 +166,8 @@ export default {
   "Đăng nhập Google thành công!": "Signed in with Google.",
   "Đăng nhập Google thất bại.": "Could not sign in with Google.",
   "Đăng nhập với Google": "Sign in with Google",
+  "Đang tải đăng nhập Google…": "Loading Google sign-in…",
+  "Đăng nhập Google hiện không khả dụng.": "Google sign-in is currently unavailable.",
   "Xác thực quyền truy cập": "Sign in",
   "Hệ thống bản đồ Neural Mapping v2.0": "MapAI Neural Mapping v2.0",
   "Tài khoản MapAI": "MapAI account",

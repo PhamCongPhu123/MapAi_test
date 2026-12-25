@@ -10,8 +10,6 @@ import ResetPassword from './pages/ResetPassword'
 import Explore from './pages/Explore'
 import MapPage from './pages/MapPage'
 import LegacyMapRedirect from './map/presentation/LegacyMapRedirect'
-import { GoogleOAuthProvider } from '@react-oauth/google'
-import { canUseGoogleWebLogin } from './config/platform'
 import Profile from './pages/Profile'
 import ProtectedRoute from './components/ProtectedRoute'
 import { useAuth } from './hooks/useAuth'
@@ -45,7 +43,7 @@ const travelRoutes = [
 ]
 
 function App() {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const { user } = useAuth();
   const location = useLocation();
 
@@ -70,9 +68,7 @@ function App() {
         ))}
         
         {/* Auth routes - redirect to home if already logged in */}
-        <Route path="/login" element={user ? <Navigate to={getHomeRedirect()} replace /> : canUseGoogleWebLogin ? (
-          <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID} locale={language}><Login /></GoogleOAuthProvider>
-        ) : <Login />} />
+        <Route path="/login" element={user ? <Navigate to={getHomeRedirect()} replace /> : <Login />} />
         <Route path="/register" element={user ? <Navigate to={getHomeRedirect()} replace /> : <Register />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/forgot-password" element={user ? <Navigate to={getHomeRedirect()} replace /> : <ForgotPassword />} />

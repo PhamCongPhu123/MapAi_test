@@ -213,7 +213,7 @@ namespace MapAI.Application.Services
 
         public async Task<LoginResponse> GoogleLoginAsync(string idToken)
         {
-            var payload = await _identity.VerifyAsync(idToken, _config["Google:ClientId"] ?? "");
+            var payload = await _identity.VerifyAsync(idToken, _config["Google:ClientId"]?.Trim() ?? "");
 
             var user = await _userRepository.GetByEmailAsync(payload.Email);
             bool isNewUser = false;

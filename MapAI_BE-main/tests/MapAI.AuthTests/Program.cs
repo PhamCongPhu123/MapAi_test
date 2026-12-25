@@ -37,6 +37,7 @@ var environment = new Dictionary<string, string>
 {
     ["ConnectionStrings__DefaultConnection"] = config.ConnectionString,
     ["Jwt__Secret"] = "auth-integration-only-local-signing-key-do-not-deploy",
+    ["Google__ClientId"] = "mapai-test.apps.googleusercontent.com",
     ["FrontendUrl"] = "http://localhost:5173/",
     ["ASPNETCORE_TEST_CONTENTROOT_MAPAI_API"] = Path.GetFullPath("../../../../../src/MapAI.API", AppContext.BaseDirectory)
 };
@@ -51,6 +52,10 @@ try
     await using var db = new MapAIContext(options);
     await db.Database.MigrateAsync();
     using var client = factory.CreateClient();
+    var googleConfig = await client.GetFromJsonAsync<JsonObject>("/api/v1/auth/google-config");
+    Check(googleConfig?.Count == 1 && googleConfig["clientId"]?.GetValue<string>() == environment["Google__ClientId"],
+        "The public Google configuration exposes only the client ID");
+
     const string email = "student@example.invalid";
     const string password = "test-only-password";
     object Registration(string address = email) => new
