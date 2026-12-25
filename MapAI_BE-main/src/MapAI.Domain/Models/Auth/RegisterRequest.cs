@@ -10,7 +10,7 @@ namespace MapAI.Domain.Models.Auth
         public string Password { get; set; } = null!;
         [Required, MinLength(2)]
         public string FullName { get; set; } = null!;
-        public string PhoneNumber { get; set; } = null!;
-        public string DateOfBirth { get; set; } = null!;
+        public string? PhoneNumber { get; set; }
+        public DateTimeOffset? DateOfBirth { get; set; }
     }
 }

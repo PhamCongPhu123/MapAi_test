@@ -6,16 +6,17 @@ This document describes the authentication flow and API specifications for the M
 
 ## Đăng ký và đăng nhập trên máy tính / điện thoại
 
-Người dùng **không cần quản trị viên duyệt tài khoản**. Luồng email/mật khẩu là: đăng ký → mở liên kết xác thực trong email → đăng nhập. Việc admin duyệt chỉ áp dụng cho địa điểm cộng đồng.
+Nhập tên tài khoản, email và mật khẩu để đăng ký. Người dùng có thể **đăng nhập ngay bằng email và mật khẩu**. Tên tài khoản được lưu trong trường `fullName` và dùng để hiển thị.
 
 - Tài khoản đăng ký công khai luôn có vai trò `User`; API bỏ qua mọi trường `role` do client gửi. Enum trong database là `Admin = 0`, `User = 1`.
+- Tài khoản tạo bằng email và mật khẩu dùng chính cách này để đăng nhập. Đăng nhập Google vẫn hỗ trợ tài khoản Google và tài khoản cũ đủ điều kiện.
 - Nhập email không tồn tại hoặc mật khẩu sai đều hiển thị **Email hoặc mật khẩu không chính xác.** (`401`, `INVALID_CREDENTIALS`). Chưa xác thực email vẫn có thông báo riêng và nút gửi lại.
 - Nếu chưa xác thực, trang đăng nhập hiển thị lý do và nút **Gửi lại email xác thực**. Chờ ít nhất 60 giây giữa hai lần gửi. Liên kết mới có hiệu lực 5 phút và thay thế liên kết trước đó; kiểm tra cả Spam.
 - Tài khoản cũ đang chờ xác thực vẫn dùng được nút gửi lại, không cần đăng ký lại hoặc sửa `IsActive` bằng SQL. Tài khoản bị vô hiệu hóa không thể mở khóa qua gửi lại email.
 - Với liên kết đã hết hạn, quay về đăng nhập, nhập email/mật khẩu rồi bấm đăng nhập để hiện hướng dẫn gửi lại.
 - Khi một liên kết hợp lệ đã xác thực thành công, mở lại hoặc tải lại liên kết đó vẫn hiển thị thành công. Backend đánh dấu token email đã dùng bằng `IsDeleted = true` và lưu hash làm bằng chứng; không lưu token thô. Việc đánh dấu và kích hoạt tài khoản nằm trong cùng transaction, hỗ trợ cả hai yêu cầu gửi đồng thời. Token đã dùng không thể kích hoạt lại tài khoản bị vô hiệu hóa; token sai hoặc hết hạn trước khi được dùng vẫn bị từ chối.
 - Trang xác thực chỉ hiển thị một kết quả trên trang, không phát thêm toast thành công/thất bại riêng. Khi chuyển sang liên kết khác, kết quả của liên kết trước không được dùng cho liên kết mới. Những liên kết đã được backend cũ xóa sau khi xác thực không có bằng chứng để kiểm tra lại; người dùng đã xác thực có thể đăng nhập trực tiếp.
-- Khi gửi email thất bại, tài khoản có thể đã được tạo. API trả `VERIFICATION_EMAIL_UNAVAILABLE`; frontend chuyển sang hướng dẫn gửi lại thay vì yêu cầu đăng ký một tài khoản trùng email.
+- SMTP được dùng để đặt lại mật khẩu và gửi lại liên kết xác thực cho tài khoản cũ.
 - Backend dùng bảng `Users` và `AccountTokens` của ứng dụng, không dùng Supabase Auth để đăng nhập.
 
 Backend cần `FrontendUrl` trỏ đến đúng địa chỉ website đang chạy. Ví dụ trước khi chạy backend trong PowerShell:
@@ -46,7 +47,7 @@ Bản sửa không yêu cầu migration mới. Với tài khoản tạo từ for
 | Endpoint | Method | Request Body | Description |
 | :--- | :--- | :--- | :--- |
 | `/login` | `POST` | `LoginRequest` | Returns Access & Refresh tokens. |
-| `/register` | `POST` | `RegisterRequest` | Creates inactive user & sends verification email. |
+| `/register` | `POST` | `RegisterRequest` | Creates an active password-only user. Returns `requiresEmailVerification: false`. |
 | `/refresh` | `POST` | `RefreshRequest` | Exchanges an old Refresh Token for a new pair. |
 | `/logout` | `POST` | `None` (Authorized) | Deletes the session from DB & invalidates tokens. |
 | `/me` | `GET` | `None` (Authorized) | Returns current user info (ID, Email, Role). |
@@ -82,9 +83,7 @@ Bản sửa không yêu cầu migration mới. Với tài khoản tạo từ for
 {
   "email": "user@example.com",
   "password": "securepassword",
-  "fullName": "John Doe",
-  "phoneNumber": "0987654321",
-  "dateOfBirth": "2000-01-01T00:00:00Z"
+  "fullName": "John Doe"
 }
 ```
 
@@ -115,10 +114,11 @@ Expected auth failures return `{ "code": "...", "message": "..." }`. Model valid
 | 401 | `SESSION_EXPIRED` | Refresh token expired, revoked or user inactive. |
 | 403 | `EMAIL_NOT_VERIFIED` | Verify email or resend the link; no admin approval required. |
 | 403 | `ACCOUNT_DISABLED` | Account is disabled, not awaiting verification. |
+| 403 | `PASSWORD_LOGIN_REQUIRED` | Sign in with email and password for this account. |
 | 409 | `EMAIL_EXISTS` | Email already registered. |
 | 400 | `VERIFICATION_EXPIRED` / `VERIFICATION_INVALID` | Resend verification from login. |
 | 429 | `VERIFICATION_COOLDOWN` | Wait 60 seconds before resending. |
-| 503 | `VERIFICATION_EMAIL_UNAVAILABLE` | Account awaits verification; mail delivery failed. |
+| 503 | `VERIFICATION_EMAIL_UNAVAILABLE` | Resending a verification email failed. |
 | 500 | `AUTH_UNAVAILABLE` | Unexpected server failure; response does not expose internal errors. |
 
 ---

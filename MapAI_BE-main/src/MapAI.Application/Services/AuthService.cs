@@ -14,6 +14,9 @@ namespace MapAI.Application.Services
 {
     public class AuthService : IAuthService
     {
+        // Namespace new local identities so matching an unverified email cannot link Google sign-in.
+        private const string PasswordAccountPrefix = "pwd_";
+
         private readonly IUserRepository _userRepository;
         private readonly IAccountTokenRepository _tokenRepository;
         private readonly IEmailRepository _emailRepository;
@@ -114,22 +117,21 @@ namespace MapAI.Application.Services
         public async Task RegisterAsync(RegisterRequest request)
         {
             var existing = await _userRepository.GetByEmailAsync(request.Email);
-            if (existing != null) throw new AuthException(409, "EMAIL_EXISTS", "Email đã được đăng ký. Bạn có thể đăng nhập hoặc gửi lại email xác thực.");
+            if (existing != null) throw new AuthException(409, "EMAIL_EXISTS", "Email này đã được đăng ký.");
 
             var user = new UserEntity
             {
-                Id = Guid.NewGuid().ToString(),
+                Id = PasswordAccountPrefix + Guid.NewGuid().ToString("N"),
                 Email = request.Email.Trim().ToLowerInvariant(),
                 FullName = request.FullName.Trim(),
-                PhoneNumber = request.PhoneNumber,
+                PhoneNumber = request.PhoneNumber ?? string.Empty,
                 PasswordHash = HashHelper.Hash(request.Password),
                 Role = EUser.User,
-                IsActive = false,
-                DateOfBirth = DateTime.SpecifyKind(DateTime.Parse(request.DateOfBirth), DateTimeKind.Utc)
+                IsActive = true,
+                DateOfBirth = request.DateOfBirth?.ToUniversalTime() ?? DateTimeOffset.MinValue
             };
 
             await _userRepository.AddAsync(user);
-            await GenerateAndSendVerificationEmail(user);
         }
 
         public async Task VerifyEmailAsync(string userId, string token)
@@ -238,6 +240,10 @@ namespace MapAI.Application.Services
             if (!user.IsActive)
                 throw new AuthException(403, "ACCOUNT_INACTIVE", "Tài khoản chưa được kích hoạt hoặc đã bị vô hiệu hóa. Vui lòng đăng nhập bằng email để xem hướng dẫn.");
 
+            // An unverified registration email must not automatically link a Google identity.
+            if (user.Id.StartsWith(PasswordAccountPrefix, StringComparison.Ordinal))
+                throw new AuthException(403, "PASSWORD_LOGIN_REQUIRED", "Vui lòng đăng nhập bằng email và mật khẩu cho tài khoản này.");
+
             var accessToken = _jwtRepository.GenerateAccessToken(user);
             var refreshToken = _jwtRepository.GenerateRefreshToken();
 
@@ -340,7 +346,7 @@ namespace MapAI.Application.Services
                 FullName = user.FullName,
                 AvatarUrl = user.AvatarUrl,
                 PhoneNumber = user.PhoneNumber,
-                DateOfBirth = user.DateOfBirth.ToString("yyyy-MM-dd"),
+                DateOfBirth = user.DateOfBirth == DateTimeOffset.MinValue ? "" : user.DateOfBirth.ToString("yyyy-MM-dd"),
                 Role = user.Role.ToString()
             };
         }
@@ -356,7 +362,7 @@ namespace MapAI.Application.Services
                 FullName = u.FullName,
                 AvatarUrl = u.AvatarUrl,
                 PhoneNumber = u.PhoneNumber,
-                DateOfBirth = u.DateOfBirth.ToString("yyyy-MM-dd"),
+                DateOfBirth = u.DateOfBirth == DateTimeOffset.MinValue ? "" : u.DateOfBirth.ToString("yyyy-MM-dd"),
                 Role = u.Role.ToString()
             });
         }

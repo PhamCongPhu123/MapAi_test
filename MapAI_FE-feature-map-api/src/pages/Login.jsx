@@ -30,7 +30,7 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(false);
   const [canResend, setCanResend] = useState(Boolean(location.state?.verificationRequired));
   const [isSending, setIsSending] = useState(false);
-  const [notice, setNotice] = useState(location.state?.verificationMessage || '');
+  const [notice, setNotice] = useState(location.state?.registrationMessage || location.state?.verificationMessage || '');
   
   const { login, googleLogin } = useAuth();
   const { addToast } = useToast();

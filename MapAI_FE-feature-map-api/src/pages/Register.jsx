@@ -21,7 +21,6 @@ export default function Register() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [phoneNumber] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -37,8 +36,7 @@ export default function Register() {
 
     // Validation
     if (!validateName(name.trim())) {
-      setError("Họ tên phải có ít nhất 2 ký tự.");
-      addToast("Họ tên không hợp lệ", "error");
+      setError("Tên tài khoản phải có ít nhất 2 ký tự.");
       setIsLoading(false);
       return;
     }
@@ -60,14 +58,15 @@ export default function Register() {
         fullName: name.trim(),
         email: email.trim(),
         password,
-        phoneNumber,
-        dateOfBirth: new Date().toISOString(), // Mock, trong thực tế nên có input date
       };
-      await register(userData);
-      addToast("Đăng ký thành công! Vui lòng xác thực email.", "success");
+      const result = await register(userData);
+      const verificationRequired = result.requiresEmailVerification === true;
       navigate("/login", { state: {
-        registeredEmail: email.trim(), verificationRequired: true,
-        verificationMessage: 'Đăng ký thành công. Hãy mở email xác thực (kiểm tra cả Spam), sau đó đăng nhập. Bạn không cần chờ quản trị viên duyệt.'
+        registeredEmail: email.trim(),
+        verificationRequired,
+        registrationMessage: result.message || (verificationRequired
+          ? 'Đăng ký thành công. Hãy mở email xác thực (kiểm tra cả Spam), sau đó đăng nhập. Bạn không cần chờ quản trị viên duyệt.'
+          : 'Đăng ký thành công. Bạn có thể đăng nhập ngay.')
       } });
     } catch (err) {
       if (err.code === 'VERIFICATION_EMAIL_UNAVAILABLE') {
@@ -102,7 +101,7 @@ export default function Register() {
         >
           <div className="text-center mb-6">
             <h1 className="text-2xl font-black text-white mb-1.5 tracking-tight">{t("Đăng ký MapAI")}</h1>
-            <p className="text-slate-400 text-sm">Tạo tài khoản và xác thực email để bắt đầu</p>
+            <p className="text-slate-400 text-sm">{t("Tạo tài khoản bằng email và mật khẩu")}</p>
           </div>
 
           <motion.div 
@@ -153,12 +152,12 @@ export default function Register() {
                   <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-blue-500 transition-colors w-4 h-4" />
                   <input
                     type="text"
-                    autoComplete="name"
-                    aria-label={t("Họ và tên")}
+                    autoComplete="nickname"
+                    aria-label={t("Tên tài khoản")}
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder={t("Họ và tên của bạn")}
+                    placeholder={t("Tên tài khoản")}
                     className="w-full pl-11 pr-4 py-3 bg-slate-950/50 border border-white/5 rounded-xl focus:border-blue-500/30 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all placeholder:text-slate-800 text-white font-bold text-[13px]"
                   />
                 </div>
@@ -174,7 +173,7 @@ export default function Register() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder={t("Địa chỉ Email")}
+                    placeholder={t("Địa chỉ email (Gmail)")}
                     className="w-full pl-11 pr-4 py-3 bg-slate-950/50 border border-white/5 rounded-xl focus:border-blue-500/30 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all placeholder:text-slate-800 text-white font-bold text-[13px]"
                   />
                 </div>

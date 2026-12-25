@@ -18,7 +18,7 @@ async function fillRegistration(page) {
   await page.goto('/register');
   await expect(page.getByRole('heading', { name: 'Đăng ký MapAI' })).toBeVisible();
   await expect(page.getByText('Yêu cầu cấp quyền', { exact: true })).toHaveCount(0);
-  await page.getByLabel('Họ và tên', { exact: true }).fill('Sinh viên');
+  await page.getByLabel('Tên tài khoản', { exact: true }).fill('Sinh viên');
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill(email);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Tạo tài khoản MapAI' }).click();
@@ -78,7 +78,25 @@ test('unverified user can resend email and sees cooldown errors', async ({ page 
   expect(attempts).toBe(2);
 });
 
-test('registration omits role and keeps verification instructions visible on login', async ({ page }) => {
+test('registration without email verification leads directly to sign-in', async ({ page }) => {
+  let registration;
+  await page.route('**/auth/register', route => {
+    registration = route.request().postDataJSON();
+    return route.fulfill({ json: {
+      requiresEmailVerification: false,
+      message: 'Đăng ký thành công. Bạn có thể đăng nhập ngay.',
+    }, headers });
+  });
+  await fillRegistration(page);
+  await expect(page).toHaveURL(/\/login$/);
+  expect(registration).toEqual({ fullName: 'Sinh viên', email, password });
+  await expect(page.getByRole('textbox', { name: 'Email', exact: true })).toHaveValue(email);
+  await expect(page.getByLabel('Mật khẩu', { exact: true })).toHaveValue('');
+  await expect(page.getByRole('status')).toHaveText('Đăng ký thành công. Bạn có thể đăng nhập ngay.');
+  await expect(page.getByRole('button', { name: 'Gửi lại email xác thực' })).toHaveCount(0);
+});
+
+test('older APIs can still show required verification instructions on login', async ({ page }) => {
   let registration;
   await page.route('**/auth/register', route => {
     registration = route.request().postDataJSON();
