@@ -17,6 +17,5 @@ namespace MapAI.Domain.Entities
         public DateTimeOffset DateOfBirth { get; set; }
         public EUser Role { get; set; } 
         public bool IsActive { get; set; } = false;
-        public bool IsPasswordOnly { get; set; }
     }
 }

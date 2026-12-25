@@ -114,7 +114,7 @@ namespace MapAI.Application.Services
         public async Task RegisterAsync(RegisterRequest request)
         {
             var existing = await _userRepository.GetByEmailAsync(request.Email);
-            if (existing != null) throw new AuthException(409, "EMAIL_EXISTS", "Email này đã được đăng ký.");
+            if (existing != null) throw new AuthException(409, "EMAIL_EXISTS", "Email đã được đăng ký. Bạn có thể đăng nhập hoặc gửi lại email xác thực.");
 
             var user = new UserEntity
             {
@@ -124,12 +124,12 @@ namespace MapAI.Application.Services
                 PhoneNumber = request.PhoneNumber,
                 PasswordHash = HashHelper.Hash(request.Password),
                 Role = EUser.User,
-                IsActive = true,
-                IsPasswordOnly = true,
+                IsActive = false,
                 DateOfBirth = DateTime.SpecifyKind(DateTime.Parse(request.DateOfBirth), DateTimeKind.Utc)
             };
 
             await _userRepository.AddAsync(user);
+            await GenerateAndSendVerificationEmail(user);
         }
 
         public async Task VerifyEmailAsync(string userId, string token)
@@ -213,7 +213,7 @@ namespace MapAI.Application.Services
 
         public async Task<LoginResponse> GoogleLoginAsync(string idToken)
         {
-            var payload = await _identity.VerifyAsync(idToken, _config["Google:ClientId"]?.Trim() ?? "");
+            var payload = await _identity.VerifyAsync(idToken, _config["Google:ClientId"] ?? "");
 
             var user = await _userRepository.GetByEmailAsync(payload.Email);
             bool isNewUser = false;
@@ -237,10 +237,6 @@ namespace MapAI.Application.Services
 
             if (!user.IsActive)
                 throw new AuthException(403, "ACCOUNT_INACTIVE", "Tài khoản chưa được kích hoạt hoặc đã bị vô hiệu hóa. Vui lòng đăng nhập bằng email để xem hướng dẫn.");
-
-            // An unverified registration email must not automatically link a Google identity.
-            if (user.IsPasswordOnly)
-                throw new AuthException(403, "PASSWORD_LOGIN_REQUIRED", "Vui lòng đăng nhập bằng email và mật khẩu cho tài khoản này.");
 
             var accessToken = _jwtRepository.GenerateAccessToken(user);
             var refreshToken = _jwtRepository.GenerateRefreshToken();

@@ -101,12 +101,6 @@ export const authApi = {
     return await response.json();
   },
 
-  googleClientId: async (signal) => {
-    const response = await authRequest('/auth/google-config', { signal }, 'Không thể tải cấu hình Google.');
-    const { clientId } = await response.json();
-    return typeof clientId === 'string' ? clientId.trim() : '';
-  },
-
   googleLogin: async (idToken) => {
     const response = await authRequest('/auth/google-login', {
       method: 'POST',

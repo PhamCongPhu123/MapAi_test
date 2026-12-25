@@ -20,7 +20,7 @@ using Microsoft.Extensions.Logging;
 using Npgsql;
 
 // Real HTTP controllers, password hashing, JWT middleware and PostgreSQL.
-// Email delivery and Google identity are simulated. No external services or application data are touched.
+// Only outgoing email is replaced; no real mail or application data is touched.
 var connection = Environment.GetEnvironmentVariable("MAPAI_TEST_CONNECTION")
     ?? throw new InvalidOperationException("Set MAPAI_TEST_CONNECTION to a local PostgreSQL connection with CREATE DATABASE permission.");
 var config = new NpgsqlConnectionStringBuilder(connection);
@@ -37,7 +37,6 @@ var environment = new Dictionary<string, string>
 {
     ["ConnectionStrings__DefaultConnection"] = config.ConnectionString,
     ["Jwt__Secret"] = "auth-integration-only-local-signing-key-do-not-deploy",
-    ["Google__ClientId"] = "mapai-test.apps.googleusercontent.com",
     ["FrontendUrl"] = "http://localhost:5173/",
     ["ASPNETCORE_TEST_CONTENTROOT_MAPAI_API"] = Path.GetFullPath("../../../../../src/MapAI.API", AppContext.BaseDirectory)
 };
@@ -52,10 +51,6 @@ try
     await using var db = new MapAIContext(options);
     await db.Database.MigrateAsync();
     using var client = factory.CreateClient();
-    var googleConfig = await client.GetFromJsonAsync<JsonObject>("/api/v1/auth/google-config");
-    Check(googleConfig?.Count == 1 && googleConfig["clientId"]?.GetValue<string>() == environment["Google__ClientId"],
-        "The public Google configuration exposes only the client ID");
-
     const string email = "student@example.invalid";
     const string password = "test-only-password";
     object Registration(string address = email) => new
@@ -85,29 +80,40 @@ try
                 .SetProperty(t => t.ExpiresAt, DateTimeOffset.UtcNow.AddMinutes(-5)));
     }
 
-    mail.FailNext = true;
     var registered = await Post("register", Registration("Student@Example.invalid"), 200);
-    Check(registered["requiresEmailVerification"]?.GetValue<bool>() == false, "Registration does not require email verification");
+    Check(registered["requiresEmailVerification"]?.GetValue<bool>() == true, "Registration clearly requires self-service email verification");
     var user = await db.Users.AsNoTracking().SingleAsync();
-    Check(user.Role == EUser.User && user.IsActive && user.IsPasswordOnly, "Public registration creates an active password-only user without admin privileges");
+    Check(user.Role == EUser.User && !user.IsActive, "Public registration cannot grant admin privileges and awaits email verification");
     Check(user.Email == email && user.PasswordHash != password && HashHelper.Verify(password, user.PasswordHash), "Email normalized and password hashed");
-    Check(mail.FailNext && mail.Messages.Count == 0
-        && !await db.AccountTokens.AnyAsync(t => t.Type == ETokenType.EmailVerification), "Registration does not attempt email delivery or create verification tokens");
-    mail.FailNext = false;
+    Check(mail.Messages.Count == 1, "Registration sends verification email");
+    var originalLink = mail.LastLink;
+    Check(originalLink.StartsWith("http://localhost:5173/verify-email?"), "Email link uses FrontendUrl without duplicate slash");
+    var rawToken = QueryHelpers.ParseQuery(new Uri(originalLink).Query)["token"].ToString();
+    Check(rawToken.EndsWith("==") && new Uri(originalLink).Query.Contains("%3D"), "Base64 token is URL-encoded and round-trips");
 
-    await Post("google-login", new { idToken = email }, 403, "PASSWORD_LOGIN_REQUIRED");
-    const string googleEmail = "google-user@example.invalid";
-    var firstGoogleLogin = await Post("google-login", new { idToken = googleEmail }, 200);
-    var secondGoogleLogin = await Post("google-login", new { idToken = googleEmail }, 200);
-    Check(firstGoogleLogin["isRegistered"]?.GetValue<bool>() == false
-        && secondGoogleLogin["isRegistered"]?.GetValue<bool>() == true, "Google accounts can still register and sign in with Google");
-
+    await Post("login", new { email, password }, 403, "EMAIL_NOT_VERIFIED");
     var wrongPassword = await Post("login", new { email, password = "wrong" }, 401, "INVALID_CREDENTIALS");
     var wrongEmail = await Post("login", new { email = "missing@example.invalid", password }, 401, "INVALID_CREDENTIALS");
     Check(wrongPassword["message"]?.GetValue<string>() == "Email hoặc mật khẩu không chính xác."
         && wrongEmail["message"]?.GetValue<string>() == "Email hoặc mật khẩu không chính xác.", "Wrong password and unknown email return the same clear warning");
     await Post("login", new { email }, 400);
     await Post("register", Registration("STUDENT@example.invalid"), 409, "EMAIL_EXISTS");
+    await Post("resend-verification", new { email }, 429, "VERIFICATION_COOLDOWN");
+    Check(mail.Messages.Count == 1, "Resend cooldown prevents immediate email spam");
+    await Post("resend-verification", new { email = "not-an-email" }, 400);
+    await AgeVerification(user.Id);
+    await Verify(originalLink, 400);
+    Check(!await db.Users.AsNoTracking().Where(u => u.Id == user.Id).Select(u => u.IsActive).SingleAsync(), "An unused expired link cannot activate an account");
+    await Post("resend-verification", new { email = "STUDENT@example.invalid" }, 200);
+    Check(mail.Messages.Count == 2, "Expired verification can be resent without admin assistance");
+    var currentLink = mail.LastLink;
+    await Verify(originalLink, 400);
+    await Task.WhenAll(Verify(currentLink, 200), Verify(currentLink, 200));
+    await Verify(currentLink, 200);
+    Check(await db.AccountTokens.AnyAsync(t => t.UserId == user.Id && t.Type == ETokenType.EmailVerification && t.IsDeleted), "Successful verification retains a consumed proof for repeated links");
+    await AgeVerification(user.Id);
+    await Verify(currentLink, 200);
+    await Verify($"http://localhost:5173/verify-email?userId={user.Id}&token=incorrect", 400);
 
     var login = await Post("login", new { email = "  STUDENT@example.invalid  ", password }, 200);
     var access = login["accessToken"]!.GetValue<string>();
@@ -116,7 +122,7 @@ try
     using (var me = await client.GetAsync("/api/v1/auth/me"))
     {
         var profile = (await me.Content.ReadFromJsonAsync<JsonObject>())!;
-        Check(me.IsSuccessStatusCode && profile["role"]?.GetValue<string>() == "User", "New user can immediately log in and access /auth/me");
+        Check(me.IsSuccessStatusCode && profile["role"]?.GetValue<string>() == "User", "Verified user logs in and JWT authenticates /auth/me without admin approval");
     }
     using (var queue = await client.GetAsync("/api/v1/location/contributions/pending"))
         Check(queue.StatusCode == HttpStatusCode.Forbidden, "Public registration cannot access admin-only moderation");
@@ -136,54 +142,8 @@ try
     var sent = mail.Messages.Count;
     await Post("resend-verification", new { email }, 200);
     Check(mail.Messages.Count == sent, "Resend cannot self-activate a disabled account");
+    await Verify(currentLink, 400);
     Check(!await db.AccountTokens.AnyAsync(t => t.UserId == user.Id && t.Type == ETokenType.RefreshToken), "Disabling account revokes refresh sessions");
-
-    // Existing pending accounts retain their verification flow.
-    var pending = new UserEntity
-    {
-        Id = Guid.NewGuid().ToString(),
-        Email = "pending@example.invalid",
-        FullName = "Pending",
-        PhoneNumber = "",
-        PasswordHash = HashHelper.Hash(password),
-        DateOfBirth = DateTimeOffset.UtcNow,
-        Role = EUser.User
-    };
-    db.Users.Add(pending);
-    db.AccountTokens.Add(new AccountTokenEntity
-    {
-        UserId = pending.Id,
-        Type = ETokenType.EmailVerification,
-        TokenHash = HashHelper.Hash("original-token"),
-        ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5)
-    });
-    await db.SaveChangesAsync();
-    var originalLink = $"http://localhost:5173/verify-email?userId={pending.Id}&token=original-token";
-    await Post("login", new { email = pending.Email, password }, 403, "EMAIL_NOT_VERIFIED");
-    await Post("resend-verification", new { email = pending.Email }, 429, "VERIFICATION_COOLDOWN");
-    Check(mail.Messages.Count == sent, "Resend cooldown prevents immediate email spam");
-    await Post("resend-verification", new { email = "not-an-email" }, 400);
-    await AgeVerification(pending.Id);
-    await Verify(originalLink, 400);
-    Check(!await db.Users.AsNoTracking().Where(u => u.Id == pending.Id).Select(u => u.IsActive).SingleAsync(), "An unused expired link cannot activate an account");
-    mail.FailNext = true;
-    await Post("resend-verification", new { email = pending.Email }, 503, "VERIFICATION_EMAIL_UNAVAILABLE");
-    await AgeVerification(pending.Id);
-    await Post("resend-verification", new { email = "PENDING@example.invalid" }, 200);
-    Check(mail.Messages.Count == sent + 1, "Expired verification can be resent");
-    var currentLink = mail.LastLink;
-    Check(currentLink.StartsWith("http://localhost:5173/verify-email?"), "Email link uses FrontendUrl without duplicate slash");
-    var rawToken = QueryHelpers.ParseQuery(new Uri(currentLink).Query)["token"].ToString();
-    Check(rawToken.EndsWith("==") && new Uri(currentLink).Query.Contains("%3D"), "Base64 token is URL-encoded and round-trips");
-    await Verify(originalLink, 400);
-    await Task.WhenAll(Verify(currentLink, 200), Verify(currentLink, 200));
-    await Verify(currentLink, 200);
-    Check(await db.AccountTokens.AnyAsync(t => t.UserId == pending.Id && t.Type == ETokenType.EmailVerification && t.IsDeleted), "Successful verification retains a consumed proof for repeated links");
-    await AgeVerification(pending.Id);
-    await Verify(currentLink, 200);
-    await Verify($"http://localhost:5173/verify-email?userId={pending.Id}&token=incorrect", 400);
-    await Post("login", new { email = pending.Email, password }, 200);
-    await Post("google-login", new { idToken = pending.Email }, 200);
 
     // A legacy pending account whose unencoded '+' became a query-string space.
     var legacy = new UserEntity { Id = Guid.NewGuid().ToString(), Email = "Legacy@Example.invalid", FullName = "Legacy", PhoneNumber = "", PasswordHash = HashHelper.Hash(password), DateOfBirth = DateTimeOffset.UtcNow, Role = EUser.User };
@@ -197,8 +157,14 @@ try
     Check(!await db.Users.AsNoTracking().Where(u => u.Id == legacy.Id).Select(u => u.IsActive).SingleAsync(), "A consumed proof never reactivates a disabled account, even if its token was retained");
     await Post("login", new { email = "legacy@example.invalid", password }, 403, "ACCOUNT_DISABLED");
 
-    await Post("register", Registration("retry@example.invalid"), 200);
+    mail.FailNext = true;
+    await Post("register", Registration("retry@example.invalid"), 503, "VERIFICATION_EMAIL_UNAVAILABLE");
     var retryUser = await db.Users.AsNoTracking().SingleAsync(u => u.Email == "retry@example.invalid");
+    await Post("login", new { email = retryUser.Email, password }, 403, "EMAIL_NOT_VERIFIED");
+    await AgeVerification(retryUser.Id);
+    await Post("resend-verification", new { email = retryUser.Email }, 200);
+    await Verify(mail.LastLink, 200);
+    await Post("login", new { email = retryUser.Email, password }, 200);
     sent = mail.Messages.Count;
     await Post("resend-verification", new { email = retryUser.Email }, 200);
     await Post("resend-verification", new { email = "unknown@example.invalid" }, 200);
@@ -283,16 +249,8 @@ sealed class AuthFactory(CapturingEmail email) : WebApplicationFactory<AuthContr
         {
             services.RemoveAll<IEmailRepository>();
             services.AddSingleton<IEmailRepository>(email);
-            services.RemoveAll<IGoogleIdentityRepository>();
-            services.AddSingleton<IGoogleIdentityRepository, LocalGoogleIdentity>();
         });
     }
-}
-
-sealed class LocalGoogleIdentity : IGoogleIdentityRepository
-{
-    public Task<ExternalIdentity> VerifyAsync(string idToken, string clientId) =>
-        Task.FromResult(new ExternalIdentity(idToken, "Google test user"));
 }
 
 sealed class CapturingEmail : IEmailRepository

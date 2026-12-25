@@ -4,8 +4,8 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
-import GoogleSignIn from '../components/GoogleSignIn';
-import { supportsGoogleWebLogin } from '../config/platform';
+import { GoogleLogin } from "@react-oauth/google";
+import { canUseGoogleWebLogin } from '../config/platform';
 import { authApi } from '../services/authService';
 import { validateEmail } from '../utils/validators';
 import { 
@@ -30,7 +30,7 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(false);
   const [canResend, setCanResend] = useState(Boolean(location.state?.verificationRequired));
   const [isSending, setIsSending] = useState(false);
-  const [notice, setNotice] = useState(location.state?.registrationMessage || location.state?.verificationMessage || '');
+  const [notice, setNotice] = useState(location.state?.verificationMessage || '');
   
   const { login, googleLogin } = useAuth();
   const { addToast } = useToast();
@@ -143,6 +143,18 @@ export default function Login() {
             <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-blue-500/40 to-transparent"></div>
             
             <div className="space-y-5">
+              {canUseGoogleWebLogin && <div className="flex justify-center w-full overflow-hidden">
+                <GoogleLogin
+                  onSuccess={handleGoogleSuccess}
+                  onError={handleGoogleError}
+                  useOneTap
+                  use_fedcm_for_prompt={false}
+                  theme="filled_blue"
+                  width="280px"
+                 shape="pill"
+                />
+              </div>}
+
               <div className="relative flex items-center">
                 <div className="flex-grow border-t border-white/5"></div>
                 <span className="mx-4 text-[8px] font-black text-slate-600 uppercase tracking-[0.4em]">{t("Tài khoản MapAI")}</span>
@@ -241,8 +253,6 @@ export default function Login() {
                   )}
                 </motion.button>
               </form>
-
-              {supportsGoogleWebLogin && <GoogleSignIn onSuccess={handleGoogleSuccess} onError={handleGoogleError} />}
 
               {canResend && (
                 <div className="space-y-3 rounded-xl border border-white/10 p-3 text-sm text-slate-300">

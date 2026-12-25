@@ -73,7 +73,7 @@ namespace MapAI.API.Controllers
             try
             {
                 await _authService.RegisterAsync(request);
-                return Ok(new { requiresEmailVerification = false, message = "Đăng ký thành công. Bạn có thể đăng nhập ngay." });
+                return Ok(new { requiresEmailVerification = true, message = "Đăng ký thành công. Vui lòng kiểm tra email để xác thực tài khoản; không cần quản trị viên duyệt." });
             }
             catch (Exception ex)
             {
@@ -142,12 +142,6 @@ namespace MapAI.API.Controllers
                 _logger.LogError(ex, "Could not reset password");
                 return StatusCode(503, new { message = "Chưa thể đặt lại mật khẩu. Vui lòng thử lại sau." });
             }
-        }
-
-        [HttpGet("google-config")]
-        public IActionResult GoogleConfig([FromServices] IConfiguration configuration)
-        {
-            return Ok(new { clientId = configuration["Google:ClientId"]?.Trim() });
         }
 
         [HttpPost("google-login")]
