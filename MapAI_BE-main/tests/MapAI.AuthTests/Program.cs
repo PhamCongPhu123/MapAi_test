@@ -80,7 +80,17 @@ try
     }
 
     mail.FailNext = true;
+    var registrationId = Guid.NewGuid();
+    async Task<bool> Confirmed(Guid id)
+    {
+        var status = await client.GetFromJsonAsync<JsonObject>($"/api/v1/auth/registration-status/{id}");
+        return status!["confirmed"]!.GetValue<bool>();
+    }
+    Check(!await Confirmed(registrationId), "An unknown request is not confirmed");
+    client.DefaultRequestHeaders.Add("X-Registration-Id", registrationId.ToString());
     var registered = await Post("register", Registration("Student@Example.invalid"), 200);
+    client.DefaultRequestHeaders.Remove("X-Registration-Id");
+    Check(await Confirmed(registrationId), "The completed registration can be confirmed after losing the POST response");
     Check(registered["requiresEmailVerification"]?.GetValue<bool>() == false, "Registration does not require email verification");
     var user = await db.Users.AsNoTracking().SingleAsync();
     Check(user.Role == EUser.User && user.IsActive, "Public registration creates an active user without admin privileges");
@@ -103,7 +113,11 @@ try
     Check(wrongPassword["message"]?.GetValue<string>() == "Email hoặc mật khẩu không chính xác."
         && wrongEmail["message"]?.GetValue<string>() == "Email hoặc mật khẩu không chính xác.", "Wrong password and unknown email return the same clear warning");
     await Post("login", new { email }, 400);
+    var duplicateId = Guid.NewGuid();
+    client.DefaultRequestHeaders.Add("X-Registration-Id", duplicateId.ToString());
     await Post("register", Registration("STUDENT@example.invalid"), 409, "EMAIL_EXISTS");
+    client.DefaultRequestHeaders.Remove("X-Registration-Id");
+    Check(!await Confirmed(duplicateId), "A duplicate attempt does not inherit the previous success");
 
     var login = await Post("login", new { email = "  STUDENT@example.invalid  ", password }, 200);
     var access = login["accessToken"]!.GetValue<string>();

@@ -4,6 +4,7 @@ using MapAI.Domain.Models.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Caching.Memory;
 using System.Security.Claims;
 
 namespace MapAI.API.Controllers
@@ -68,17 +69,28 @@ namespace MapAI.API.Controllers
         }
 
         [HttpPost("register")]
-        public async Task<IActionResult> Register([FromBody] RegisterRequest request)
+        public async Task<IActionResult> Register([FromBody] RegisterRequest request,
+            [FromServices] IMemoryCache cache, [FromHeader(Name = "X-Registration-Id")] Guid? registrationId)
         {
             try
             {
                 await _authService.RegisterAsync(request);
+                // A client that lost the response can confirm this submission without resending credentials.
+                if (registrationId.HasValue)
+                    cache.Set($"registration:{registrationId.Value:N}", true, TimeSpan.FromMinutes(2));
                 return Ok(new { requiresEmailVerification = false, message = "Đăng ký thành công. Bạn có thể đăng nhập ngay." });
             }
             catch (Exception ex)
             {
                 return AuthFailure(ex, "Không thể đăng ký lúc này. Vui lòng thử lại sau.");
             }
+        }
+
+        [HttpGet("registration-status/{registrationId:guid}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public IActionResult RegistrationStatus(Guid registrationId, [FromServices] IMemoryCache cache)
+        {
+            return Ok(new { confirmed = cache.Get<bool>($"registration:{registrationId:N}") });
         }
 
         [HttpGet("verify-email")]

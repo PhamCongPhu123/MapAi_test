@@ -31,9 +31,20 @@ async function authRequest(path, options, fallback) {
   return response;
 }
 
-/**
- * API Auth
- */
+// Keep the deadline active while reading the body too. Fetch resolves as soon as headers arrive.
+async function registrationRequest(path, options, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await authRequest(path, { ...options, signal: controller.signal }, 'Đăng ký thất bại');
+    if (response.status === 204) return {};
+    const body = await response.text();
+    return body.trim() ? JSON.parse(body) : {};
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export const authApi = {
   login: async (credentials) => {
     const response = await authRequest('/auth/login', {
@@ -57,13 +68,27 @@ export const authApi = {
   },
 
   register: async (userData) => {
-    const response = await authRequest('/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(userData)
-    }, 'Đăng ký thất bại');
+    const registrationId = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      byte => byte.toString(16).padStart(2, '0')).join('');
+    try {
+      return await registrationRequest('/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Registration-Id': registrationId },
+        body: JSON.stringify(userData),
+      }, 12000);
+    } catch (error) {
+      if (error.status < 500 || error.code === 'VERIFICATION_EMAIL_UNAVAILABLE') throw error;
 
-    return await response.json();
+      // The insert may have committed before the connection was lost. Never replay the POST.
+      const path = `/auth/registration-status/${registrationId}`;
+      for (const delay of [0, 2500]) {
+        // The original request may still be saving when the first check reaches the API.
+        if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+        const status = await registrationRequest(path, { cache: 'no-store' }, 3000).catch(() => null);
+        if (status?.confirmed === true) return { requiresEmailVerification: false };
+      }
+      throw new Error('Chưa xác nhận được kết quả đăng ký. Hãy thử đăng nhập bằng email vừa nhập trước khi đăng ký lại.');
+    }
   },
 
   logout: async () => {

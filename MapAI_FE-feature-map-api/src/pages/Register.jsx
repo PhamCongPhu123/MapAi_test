@@ -1,5 +1,5 @@
 import { useI18n } from '../i18n/useI18n';
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../hooks/useAuth";
@@ -24,6 +24,11 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const submitting = useRef(false);
+
+  useEffect(() => () => {
+    submitting.current = false;
+  }, []);
   
   const { register } = useAuth();
   const { addToast } = useToast();
@@ -31,28 +36,27 @@ export default function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsLoading(true);
+    if (submitting.current) return;
     setError("");
 
     // Validation
     if (!validateName(name.trim())) {
       setError("Tên tài khoản phải có ít nhất 2 ký tự.");
-      setIsLoading(false);
       return;
     }
     if (!validateEmail(email.trim())) {
       setError("Địa chỉ email không hợp lệ.");
       addToast("Email không hợp lệ", "error");
-      setIsLoading(false);
       return;
     }
     if (!validatePassword(password)) {
       setError("Mật khẩu phải có ít nhất 6 ký tự.");
       addToast("Mật khẩu không hợp lệ", "error");
-      setIsLoading(false);
       return;
     }
 
+    submitting.current = true;
+    setIsLoading(true);
     try {
       const userData = {
         fullName: name.trim(),
@@ -60,8 +64,9 @@ export default function Register() {
         password,
       };
       const result = await register(userData);
+      if (!submitting.current) return;
       const verificationRequired = result.requiresEmailVerification === true;
-      navigate("/login", { state: {
+      navigate("/login", { replace: true, state: {
         registeredEmail: email.trim(),
         verificationRequired,
         registrationMessage: result.message || (verificationRequired
@@ -69,6 +74,7 @@ export default function Register() {
           : 'Đăng ký thành công. Bạn có thể đăng nhập ngay.')
       } });
     } catch (err) {
+      if (!submitting.current) return;
       if (err.code === 'VERIFICATION_EMAIL_UNAVAILABLE') {
         navigate('/login', { state: {
           registeredEmail: email.trim(), verificationRequired: true,
@@ -80,6 +86,7 @@ export default function Register() {
       setError(msg);
       addToast(msg, "error");
     } finally {
+      submitting.current = false;
       setIsLoading(false);
     }
   };
@@ -153,6 +160,7 @@ export default function Register() {
                   <input
                     type="text"
                     autoComplete="nickname"
+                    disabled={isLoading}
                     aria-label={t("Tên tài khoản")}
                     required
                     value={name}
@@ -167,6 +175,7 @@ export default function Register() {
                   <input
                     type="email"
                     autoComplete="email"
+                    disabled={isLoading}
                     autoCapitalize="none"
                     inputMode="email"
                     aria-label="Email"
@@ -183,6 +192,7 @@ export default function Register() {
                   <input
                     type={showPassword ? "text" : "password"}
                     autoComplete="new-password"
+                    disabled={isLoading}
                     aria-label={t("Mật khẩu")}
                     required
                     value={password}
@@ -214,7 +224,10 @@ export default function Register() {
                 className="w-full py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-black rounded-xl shadow-xl shadow-blue-600/20 transition-all flex justify-center items-center gap-2 disabled:opacity-70 text-[13px]"
               >
                 {isLoading ? (
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  <>
+                    <span aria-hidden="true" className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span>{t("Đang tạo tài khoản…")}</span>
+                  </>
                 ) : (
                   <>
                     <span>{t("Tạo tài khoản MapAI")}</span>
@@ -228,7 +241,7 @@ export default function Register() {
               <p className="text-slate-500 font-bold text-[11px]">
                 {t("Đã có tài khoản hệ thống?")}
                 <button 
-                  onClick={() => navigate("/login")} 
+                  onClick={() => navigate("/login", { state: { registeredEmail: email.trim() } })}
                   className="text-white ml-2 hover:text-blue-500 font-black transition-colors"
                 >
                   {t("Đăng nhập ngay")}

@@ -188,6 +188,8 @@ export default {
   "Khởi tạo tài khoản thành công! Vui lòng kiểm tra email để kích hoạt.": "Account created. Check your email to activate it.",
   "Đã có lỗi xảy ra khi đăng ký.": "Could not register. Please try again.",
   "Đăng ký thành công. Bạn có thể đăng nhập ngay.": "Registration complete. You can sign in now.",
+  "Đang tạo tài khoản…": "Creating account…",
+  "Chưa xác nhận được kết quả đăng ký. Hãy thử đăng nhập bằng email vừa nhập trước khi đăng ký lại.": "We couldn't confirm your registration. Try signing in with the email you entered before registering again.",
   "Tạo tài khoản bằng email và mật khẩu": "Create an account with your email and password",
   "Vui lòng đăng nhập bằng email và mật khẩu cho tài khoản này.": "Please sign in to this account with your email and password.",
   "Khởi tạo tài khoản hệ thống MapAI": "Set up your MapAI account",

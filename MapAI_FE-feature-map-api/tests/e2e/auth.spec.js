@@ -96,6 +96,56 @@ test('registration without email verification leads directly to sign-in', async 
   await expect(page.getByRole('button', { name: 'Gửi lại email xác thực' })).toHaveCount(0);
 });
 
+test('registration recovers a saved account when the POST response hangs', async ({ page }) => {
+  let attempts = 0;
+  let checks = 0;
+  let registrationId;
+  await page.route('**/auth/register', route => {
+    attempts++;
+    registrationId = route.request().headers()['x-registration-id'];
+    // Leave the response pending until the browser aborts it.
+  });
+  await page.route('**/auth/registration-status/*', route => {
+    expect(registrationId).toMatch(/^[a-f0-9]{32}$/);
+    expect(new URL(route.request().url()).pathname).toBe(`/api/v1/auth/registration-status/${registrationId}`);
+    checks++;
+    return route.fulfill({ json: { confirmed: checks === 2 }, headers });
+  });
+  await fillRegistration(page);
+  await expect(page.getByRole('button', { name: 'Đang tạo tài khoản…' })).toBeDisabled();
+  await expect(page).toHaveURL(/\/login$/, { timeout: 24000 });
+  await expect(page.getByRole('status')).toContainText('Đăng ký thành công');
+  await expect(page.getByLabel('Email', { exact: true })).toHaveValue(email);
+  expect(attempts).toBe(1);
+  expect(checks).toBe(2);
+});
+
+test('unconfirmed registration stops loading and lets the user try signing in', async ({ page }) => {
+  await page.route('**/auth/register', route => route.abort());
+  await page.route('**/auth/registration-status/*', route => route.fulfill({ json: { confirmed: false }, headers }));
+  await fillRegistration(page);
+  await expect(page.getByRole('alert')).toContainText('Chưa xác nhận được kết quả đăng ký');
+  await expect(page.getByRole('button', { name: 'Tạo tài khoản MapAI' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Đăng nhập ngay' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByLabel('Email', { exact: true })).toHaveValue(email);
+  await expect(page.getByText(/Đăng ký thành công/)).toHaveCount(0);
+});
+
+test('registration errors keep the server message and do not check for success', async ({ page }) => {
+  let statusChecks = 0;
+  await page.route('**/auth/register', route => route.fulfill({
+    status: 409, json: { code: 'EMAIL_EXISTS', message: 'Email này đã được đăng ký.' }, headers,
+  }));
+  await page.route('**/auth/registration-status/*', route => {
+    statusChecks++;
+    return route.fulfill({ json: { confirmed: true }, headers });
+  });
+  await fillRegistration(page);
+  await expect(page.getByRole('alert')).toHaveText('Email này đã được đăng ký.');
+  expect(statusChecks).toBe(0);
+});
+
 test('older APIs can still show required verification instructions on login', async ({ page }) => {
   let registration;
   await page.route('**/auth/register', route => {
